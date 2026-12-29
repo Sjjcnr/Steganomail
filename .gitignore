@@ -6,3 +6,7 @@ __pycache__/
 *.log
 .DS_Store
 .pytest_cache/
+
+# Allow Android app icons and bundled UI assets
+!android_app/assets/images/*.png
+!android_app/android/app/src/main/res/mipmap-*/*.png
