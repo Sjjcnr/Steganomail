@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:steganomail/main.dart';
 import 'package:steganomail/theme.dart';
 import 'package:steganomail/widgets/smtp_dialog.dart';
+import 'package:steganomail/widgets/vault_components.dart';
 
 Future<void> _scrollTo(
   WidgetTester tester,
@@ -44,7 +45,7 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.text('STEGANOMAIL'), findsOneWidget);
-        expect(find.text('SecOps Cryptovault · v2.1.0'), findsOneWidget);
+        expect(find.text('SecOps Cryptovault · v2.1.1'), findsOneWidget);
         expect(find.text('AES-256-GCM'), findsOneWidget);
         expect(find.text('RSA-2048 OAEP'), findsOneWidget);
         expect(find.text('MT19937 PRNG'), findsOneWidget);
@@ -393,6 +394,14 @@ void main() {
     expect(find.text('steganomail_private.pem'), findsOneWidget);
     expect(find.text('PEM PREVIEW'), findsNWidgets(2));
     expect(find.text('Save PEM'), findsNWidgets(2));
+    expect(
+      find.descendant(of: find.byType(KeyPemOutputCard), matching: find.text('Share')),
+      findsNWidgets(2),
+    );
+    expect(
+      find.descendant(of: find.byType(KeyPemOutputCard), matching: find.text('Copy')),
+      findsNothing,
+    );
     expect(tester.takeException(), isNull, reason: 'after keygen');
   });
 }

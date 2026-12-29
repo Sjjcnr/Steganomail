@@ -110,7 +110,7 @@ class _VaultHomeShellState extends State<VaultHomeShell> {
                   ),
                   SizedBox(height: 1),
                   Text(
-                    'SecOps Cryptovault · v2.1.0',
+                    'SecOps Cryptovault · v2.1.1',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
@@ -1219,15 +1219,6 @@ class _KeyManagerViewState extends State<KeyManagerView> {
     }
   }
 
-  Future<void> _copyPem(String title, String pem) async {
-    await Clipboard.setData(ClipboardData(text: pem));
-    if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Copied $title to clipboard.')),
-      );
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final animDur = VaultTheme.animDuration(context, 200);
@@ -1334,7 +1325,6 @@ class _KeyManagerViewState extends State<KeyManagerView> {
                           mimeType: 'application/x-pem-file',
                           subject: _pair!.publicName,
                         ),
-                        onCopy: () => _copyPem(_pair!.publicName, _pair!.publicPem),
                       ),
                       const SizedBox(height: 10),
                       KeyPemOutputCard(
@@ -1361,7 +1351,6 @@ class _KeyManagerViewState extends State<KeyManagerView> {
                           mimeType: 'application/x-pem-file',
                           subject: _pair!.privateName,
                         ),
-                        onCopy: () => _copyPem(_pair!.privateName, _pair!.privatePem),
                       ),
                     ],
                   ),

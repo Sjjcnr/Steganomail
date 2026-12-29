@@ -1186,7 +1186,6 @@ class KeyPemOutputCard extends StatelessWidget {
   final String pemText;
   final VoidCallback onSave;
   final VoidCallback onShare;
-  final VoidCallback onCopy;
 
   const KeyPemOutputCard({
     super.key,
@@ -1200,7 +1199,6 @@ class KeyPemOutputCard extends StatelessWidget {
     required this.pemText,
     required this.onSave,
     required this.onShare,
-    required this.onCopy,
   });
 
   String _pemSnippet() {
@@ -1291,19 +1289,21 @@ class KeyPemOutputCard extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 12),
-            FilledButton.icon(
-              onPressed: onSave,
-              style: FilledButton.styleFrom(
-                backgroundColor: accent,
-                foregroundColor: onAccent,
-                minimumSize: const Size(double.infinity, 48),
-              ),
-              icon: const Icon(Icons.save_alt_rounded, size: 17),
-              label: const Text('Save PEM'),
-            ),
-            const SizedBox(height: 8),
             Row(
               children: [
+                Expanded(
+                  child: FilledButton.icon(
+                    onPressed: onSave,
+                    style: FilledButton.styleFrom(
+                      backgroundColor: accent,
+                      foregroundColor: onAccent,
+                      minimumSize: const Size(48, 48),
+                    ),
+                    icon: const Icon(Icons.save_alt_rounded, size: 17),
+                    label: const Text('Save PEM'),
+                  ),
+                ),
+                const SizedBox(width: 8),
                 Expanded(
                   child: OutlinedButton.icon(
                     onPressed: onShare,
@@ -1314,23 +1314,6 @@ class KeyPemOutputCard extends StatelessWidget {
                     ),
                     icon: const Icon(Icons.share_rounded, size: 16),
                     label: const Text('Share'),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: () {
-                      HapticFeedback.lightImpact();
-                      onCopy();
-                    },
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: VaultTheme.cyberCyan,
-                      backgroundColor: VaultTheme.surfaceElevated,
-                      side: const BorderSide(color: VaultTheme.activeCyanBorder),
-                      minimumSize: const Size(48, 48),
-                    ),
-                    icon: const Icon(Icons.copy_rounded, size: 16),
-                    label: const Text('Copy'),
                   ),
                 ),
               ],

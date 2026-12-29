@@ -3,7 +3,7 @@
 Android companion to the Python desktop **Steganomail** suite, built with **Flutter** for the dark Cyber-Vault UI and a **Kotlin** cryptographic and media engine that matches `stego_helper.py` byte-for-byte.
 
 ## Download
-- Latest APK: [Steganomail v2.1.0 Release](https://github.com/Sjjcnr/Steganomail/releases/tag/v2.1.0) (`Steganomail-v2.1.0.apk`, ~48.6 MB multi-ABI build)
+- Latest APK: [Steganomail v2.1.1 Release](https://github.com/Sjjcnr/Steganomail/releases/tag/v2.1.1) (`Steganomail-v2.1.1.apk`, ~48.6 MB multi-ABI build)
 - Requirements: Android 6.0+ (`minSdk 23`, `targetSdk 34`, `compileSdk 34`)
 - Note: Signed with the default debug signing key, so Android will prompt to allow installation from unknown sources. The larger APK size is due to unminified multi-ABI packaging including BouncyCastle.
 
@@ -21,7 +21,7 @@ Android companion to the Python desktop **Steganomail** suite, built with **Flut
 ## Features
 - **Symmetric Vault:** AES-256-GCM hide/extract for PNG and PCM WAV with live image thumbnails, real-time UTF-8 capacity meter, CSPRNG password generator, and `InvalidTag` tamper detection.
 - **Asymmetric Vault:** Hybrid RSA-2048 OAEP + AES-256-GCM hide/extract with PEM slot validation (`PRIVATE_KEY_IN_PUBLIC_SLOT`, `PUBLIC_KEY_IN_PRIVATE_SLOT`, passphrase checks).
-- **RSA Key Manager:** Generate 2048-bit keypairs (plain or passphrase-encrypted PKCS#8), then save, share, or copy `_public.pem` and `_private.pem`.
+- **RSA Key Manager:** Generate 2048-bit keypairs (plain or passphrase-encrypted PKCS#8), then save or share `_public.pem` and `_private.pem`.
 - **Lossless Guide & Delivery:** In-app transfer tips, Android Storage Access Framework (SAF) save/pick, lossless `ACTION_SEND` sharing, and SMTP sending.
 
 ### v2.1.0 Design Notes

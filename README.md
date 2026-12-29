@@ -10,7 +10,7 @@
 It includes both a **Python desktop app** (CustomTkinter dark UI) and a **native-engine Android app** ([`android_app/`](android_app/README.md)) that share the exact same wire format and PRNG sequence, so files encoded on one platform decode on the other.
 
 ## Downloads
-- **Android APK:** [Steganomail v2.1.0 Release](https://github.com/Sjjcnr/Steganomail/releases/tag/v2.1.0) (`Steganomail-v2.1.0.apk`, ~48.6 MB, Android 6.0+ / `minSdk 23`, `targetSdk 34`)
+- **Android APK:** [Steganomail v2.1.1 Release](https://github.com/Sjjcnr/Steganomail/releases/tag/v2.1.1) (`Steganomail-v2.1.1.apk`, ~48.6 MB, Android 6.0+ / `minSdk 23`, `targetSdk 34`)
 - Note: The Android release APK is signed with the default debug signing key, so Android will prompt to allow installs from unknown sources.
 
 ## How It Works
