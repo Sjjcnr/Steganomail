@@ -1,123 +1,73 @@
-# Steganomail 🔐
+# Steganomail
 
-[![Python 3.x](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Tests: Pytest](https://img.shields.io/badge/tests-33%20passed-brightgreen.svg)](https://docs.pytest.org/)
-[![Theme: Cyber--Vault](https://img.shields.io/badge/UI-SecOps%20Dark%20Vault-0EA5E9.svg)](https://github.com/TomSchimansky/CustomTkinter)
+[![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/)
+[![Android](https://img.shields.io/badge/Android-Flutter%20%2B%20Kotlin-0EA5E9.svg)](#android-app)
+[![Tests: 33 pytest](https://img.shields.io/badge/pytest-33%20tests-brightgreen.svg)](#running-tests)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-**Steganomail** is a secure, high-performance hybrid cryptosystem and LSB (Least Significant Bit) steganography suite built in Python. It enables users to encrypt and conceal confidential text messages inside cover media—both **PNG images** and **WAV audio files**—leveraging state-of-the-art cryptographic algorithms, steganalysis-resistant random scattering, live capacity telemetry, and a sleek **Dark "Cyber-Vault / SecOps"** dashboard.
+**Steganomail** encrypts text messages with **AES-256-GCM** (symmetric or hybrid **RSA-2048 OAEP**) and hides the resulting bytes inside **lossless PNG images** or **uncompressed PCM WAV audio** using key-seeded pseudo-random LSB embedding.
 
----
+It includes both a **Python desktop app** (CustomTkinter dark UI) and a **native-engine Android app** ([`android_app/`](android_app/README.md)) that share the exact same wire format and PRNG sequence, so files encoded on one platform decode on the other.
 
-## 🚀 Key Features
+## Downloads
+- **Android APK:** [Steganomail v2.0.0 Release](https://github.com/Sjjcnr/Steganomail/releases/tag/v2.0.0) (`Steganomail-v2.0.0.apk`, ~48.2 MB, Android 6.0+ / `minSdk 23`, `targetSdk 34`)
+- Note: The Android release APK is signed with the default debug signing key, so Android will prompt to allow installs from unknown sources.
 
-### 1. Hybrid Cryptography (AES-256-GCM & RSA-2048)
-* **Symmetric Mode**: Payloads are encrypted using **AES-256-GCM** (Galois/Counter Mode). A cryptographically secure 16-byte random salt is generated for PBKDF2 key derivation along with a unique 12-byte initialization vector (IV/nonce) for every run.
-* **Asymmetric Mode**: Employs an RSA hybrid cryptosystem. A random 32-byte AES session key is generated, encrypted with **2048-bit RSA (OAEP padding with SHA-256)**, and hidden in the medium. The payload is then encrypted with the session key using AES-GCM.
-* **Passphrase-Protected Keys**: Private key PEM files are serialized with PKCS#8 password-based encryption (`BestAvailableEncryption`), ensuring stolen keys remain secure.
+## How It Works
 
-### 2. Random Scattering LSB Steganography
-* Rather than hiding bits sequentially from the first pixel/sample (which is highly vulnerable to Chi-Square statistical steganalysis), Steganomail uses a **seeded Pseudo-Random Number Generator (PRNG)**.
-* Pixel and sample indices are sampled pseudo-randomly using `random.sample()` with the derived cryptographic key as the seed, scattering message bits across the cover medium.
+### Cryptography
+- **Symmetric Mode:** Derives a 32-byte key from the user password with **PBKDF2-HMAC-SHA256** (100,000 iterations, random 16-byte salt), then encrypts the UTF-8 plaintext with **AES-256-GCM** (random 12-byte nonce, 16-byte authentication tag). Stored payload format: `salt (16B) || nonce (12B) || ciphertext || tag (16B)`.
+- **Asymmetric Mode (Hybrid):** Generates a random 32-byte AES session key, encrypts the message with AES-256-GCM (`nonce (12B) || ciphertext || tag (16B)`), and wraps the session key with **RSA-2048 OAEP** (SHA-256, MGF1-SHA-256, empty label).
+- **Private Key Storage:** RSA private keys are saved as PKCS#8 PEM files, optionally encrypted with a passphrase (`BestAvailableEncryption` in Python / PBES2 AES-256-CBC in Android).
 
-### 3. Active Tampering & Integrity Verification
-* Thanks to the authenticated encryption of **AES-GCM**, the application verifies the cryptographic tag upon extraction. If an attacker or lossy compression modifies even a single pixel or audio bit in transit, the app catches it immediately, displaying an `InvalidTag` warning instead of revealing corrupted or garbage data.
+### LSB Embedding Layout
+- **Symmetric:** 32-bit big-endian payload length stored sequentially in LSB slots `0..31`, followed by payload bits scattered across remaining slots using Python's `random.Random(int.from_bytes(sha256(stego_seed), 'big')).sample(...)` where `stego_seed = PBKDF2(password, b"stego_salt")`.
+- **Asymmetric:** 256-byte RSA-encrypted session key stored sequentially in slots `0..2047`, 32-bit big-endian AES payload length in slots `2048..2079`, and AES payload bits scattered across slots `2080..end` using `session_key` as the PRNG seed.
 
-### 4. 🌌 Dark "Cyber-Vault / SecOps" Modern Dashboard
-* Unified single-window application powered by **CustomTkinter** with a dark obsidian palette (`#0B0F19`), responsive sidebar navigation, glowing telemetry badges (`● AES-256-GCM`, `● RSA-OAEP`, `● PRNG Seeded`), and segmented media toggles.
-* **Live Carrier Thumbnail Preview**: Renders instant live image thumbnails of loaded cover and stego files.
-* **Real-Time Capacity Telemetry**: Visual progress bar calculating bytes required vs carrier maximum capacity with dynamic status badges.
-* **Ergonomic Tools**: Built-in high-entropy passphrase generator (`🎲 Gen`), visibility toggles (`👁️`), and one-click `📋 Copy to Clipboard`.
+> **Security & Format Limitations:** Scattering the payload avoids purely sequential payload embedding, though the length header (and RSA key block in asymmetric mode) remain sequential, and LSB steganography in general does not guarantee invisibility against targeted statistical steganalysis. Always use strong passwords and passphrases.
 
-### 5. 🧪 Comprehensive Automated Test Suite (`pytest`)
-* 33 automated unit and integration tests covering AES-GCM AEAD, RSA hybrid roundtrips, PRNG scattering, bit manipulation, active tampering detection, and capacity boundary errors.
+### Tamper Detection
+Because payloads use **AES-GCM** authenticated encryption, using the wrong password or altering even a single embedded bit (for example via re-encoding or compression) fails tag verification (`InvalidTag`) instead of returning corrupted text.
 
-### 6. Sub-Second C-Level Performance & Atomic Replacement
-* Data flattening and image construction bypass slow Python loops entirely by leveraging Pillow's compiled C-level methods (`img.tobytes()` and `Image.frombytes()`). Full HD (1920x1080) image embedding takes **under 0.2 seconds**.
-* Atomic same-file replacement prevents OS file lock contentions and corruptions.
+## Desktop App (Python)
 
----
-
-## 📊 System Architecture
-
-```
-[ Plaintext Message ]
-         │
-         ▼
- ┌───────────────┐        ┌───────────────┐
- │  AES-256-GCM  │◄───────┤  Session Key  ├──────────────┐
- │  Encryption   │        └───────┬───────┘              │
- └───────┬───────┘                ▼                      ▼
-         │                 ┌───────────────┐     ┌───────────────┐
-         ▼                 │   RSA-2048    │     │ PRNG Seed for │
-   [ Ciphertext ]          │  Encryption   │     │  Scattering   │
-         │                 └───────┬───────┘     └───────┬───────┘
-         │                         │                     │
-         ▼                         ▼                     ▼
- ┌───────────────────────────────────────────────────────────────┐
- │                 LSB Random Embedding Engine                   │
- │     [ RSA Session Key (Sequential) + Scattered Payload ]      │
- │                     + AES-GCM Auth Tag                        │
- └───────────────────────────────┬───────────────────────────────┘
-                                 ▼
-                     [ Stego PNG / Stego WAV ]
+### Setup
+```bash
+git clone https://github.com/Sjjcnr/Steganomail.git
+cd Steganomail
+pip install pillow cryptography customtkinter pytest
 ```
 
----
-
-## 🛠️ Installation & Setup
-
-1. **Clone the Repository**:
-   ```bash
-   git clone https://github.com/Sjjcnr/Steganomail.git
-   cd Steganomail
-   ```
-
-2. **Install Dependencies**:
-   ```bash
-   pip install pillow cryptography customtkinter pytest
-   ```
-
----
-
-## 🖥️ Usage
-
-### Run the Main Dashboard
+### Run
 ```bash
 python steganomail_app.py
 # or
 python "(S)+(A).py"
 ```
 
-### 🔒 Symmetric Mode (AES-256-GCM)
-1. Navigate to **Symmetric Vault** in the sidebar.
-2. Select **PNG Image** or **WAV Audio**.
-3. **Encode**: Enter your secret message, set/generate a password, select your cover file, and click **🚀 Encrypt & Scatter Embed**.
-4. **Decode**: Select the stego file, enter the password, and click **🔓 Extract & Verify Tag**.
+### Desktop Features
+- Four sidebar views: **Symmetric Vault**, **Asymmetric Vault**, **RSA Key Manager**, and **Lossless Guide**
+- Live image thumbnail preview and real-time capacity telemetry bar
+- Passphrase generator, show/hide toggles, copy-to-clipboard, and Pillow buffer conversion (`tobytes()` / `frombytes()`) with atomic temp-file replacement when overwriting a cover file
+- Helper function `send_stego_email(...)` in `stego_helper.py` for SMTP SSL (port 465) / STARTTLS (port 587) attachments
 
-### 🔑 Asymmetric Mode (Hybrid RSA-2048 + AES)
-1. Navigate to **RSA Key Manager** to generate a 2048-bit keypair (protect the private key with a passphrase).
-2. Navigate to **Asymmetric Vault**:
-   - **Encode**: Load the recipient's **Public Key** (`_public.pem`), select a cover file, and click **🚀 Hybrid Encrypt & Embed**.
-   - **Decode**: Select the stego file, load your **Private Key** (`_private.pem`), enter the passphrase, and click **🔓 Extract & Decrypt with Private Key**.
-
----
-
-## 🧪 Running Automated Tests
-
-Run the complete test suite with `pytest`:
+### Running Tests
 ```bash
 python -m pytest tests/ -v
 ```
+The `tests/` directory contains **33 pytest test cases** covering key validation, AES-GCM and RSA hybrid roundtrips, wrong passwords/passphrases, bit-flip tampering (`InvalidTag`), capacity overflow (`CAPACITY_ERROR`), and PNG/WAV embedding.
 
-All 33 test cases cover:
-* Cryptographic roundtrips & wrong password rejection.
-* Image & audio LSB embedding and extraction.
-* Active bit-flip tampering detection (`InvalidTag`).
-* Carrier capacity bounds & overflow handling (`CAPACITY_ERROR`).
-* RSA key passphrase protections and PEM format validations.
+## Android App
+See [`android_app/README.md`](android_app/README.md) for full Android details and build steps.
 
----
+- **Stack:** Flutter UI + native Kotlin engine using BouncyCastle (`bcprov-jdk18on` / `bcpkix-jdk18on`), PNGJ (non-premultiplied RGBA PNG decoding/encoding), a raw RIFF/WAVE PCM chunk codec, and a CPython 3.11-compatible MT19937 `random.sample()` port (`PythonRandom.kt`).
+- **Features:** Symmetric Vault, Asymmetric Vault, RSA-2048 Key Manager, Lossless Guide, SAF file pick/save, lossless `FileProvider` share sheet, and built-in SMTP SSL/STARTTLS sender (credentials kept in memory only).
+- **Interoperability:** `CrossVerifyTest.kt` verifies bidirectional PNG (including translucent RGBA), RGB PNG, PCM WAV, plain/encrypted PKCS#8 PEM, and PRNG vector parity against `stego_helper.py`.
 
-## 📄 License
-Distributed under the MIT License. See `LICENSE` for more information.
+## Lossless Transfer Warning
+To preserve hidden LSBs, share stego files **without compression**:
+- **Safe:** Email attachments (built-in SMTP, Gmail, Outlook, ProtonMail), Google Drive, Dropbox, Telegram (*Send as File*), USB/local transfer.
+- **Avoid:** Sending as a normal WhatsApp/Instagram photo, screenshots, JPEG/WebP conversion, or MP3/M4A audio re-encoding.
+
+## License
+Distributed under the MIT License. See [`LICENSE`](LICENSE).
