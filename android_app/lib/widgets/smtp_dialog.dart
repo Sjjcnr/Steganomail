@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+
 import '../stego_bridge.dart';
 import '../theme.dart';
+import 'vault_components.dart';
 
 Future<void> showSmtpSendDialog(
   BuildContext context, {
@@ -13,7 +15,7 @@ Future<void> showSmtpSendDialog(
     isScrollControlled: true,
     backgroundColor: VaultTheme.sidebarBg,
     shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      borderRadius: BorderRadius.vertical(top: Radius.circular(VaultTheme.radiusSheet)),
       side: BorderSide(color: VaultTheme.cardBorder),
     ),
     builder: (ctx) => _SmtpSheet(
@@ -62,18 +64,42 @@ class _SmtpSheetState extends State<_SmtpSheet> {
     super.dispose();
   }
 
+  void _selectPort(String port) {
+    setState(() {
+      _portCtrl.text = port;
+      if (_isError) _status = null;
+    });
+  }
+
   Future<void> _send() async {
-    final port = int.tryParse(_portCtrl.text.trim()) ?? 465;
-    if (_serverCtrl.text.trim().isEmpty ||
-        _fromCtrl.text.trim().isEmpty ||
-        _pwdCtrl.text.isEmpty ||
-        _toCtrl.text.trim().isEmpty) {
+    final server = _serverCtrl.text.trim();
+    final portText = _portCtrl.text.trim();
+    final port = int.tryParse(portText);
+    final from = _fromCtrl.text.trim();
+    final to = _toCtrl.text.trim();
+
+    if (server.isEmpty || from.isEmpty || _pwdCtrl.text.isEmpty || to.isEmpty) {
       setState(() {
         _status = 'Fill in SMTP server, sender email, password/app password, and recipient.';
         _isError = true;
       });
       return;
     }
+    if (port == null || port < 1 || port > 65535) {
+      setState(() {
+        _status = 'Enter a valid TCP port (e.g. 465 for SSL or 587 for STARTTLS).';
+        _isError = true;
+      });
+      return;
+    }
+    if (!from.contains('@') || !to.contains('@')) {
+      setState(() {
+        _status = 'Enter valid email addresses containing "@" for sender and recipient.';
+        _isError = true;
+      });
+      return;
+    }
+
     setState(() {
       _sending = true;
       _status = null;
@@ -81,11 +107,11 @@ class _SmtpSheetState extends State<_SmtpSheet> {
     });
     try {
       await StegoBridge.sendEmail(
-        senderEmail: _fromCtrl.text.trim(),
+        senderEmail: from,
         senderPassword: _pwdCtrl.text,
-        smtpServer: _serverCtrl.text.trim(),
+        smtpServer: server,
         smtpPort: port,
-        receiverEmail: _toCtrl.text.trim(),
+        receiverEmail: to,
         subject: _subjectCtrl.text.trim().isEmpty
             ? 'Secure Stego Attachment'
             : _subjectCtrl.text.trim(),
@@ -112,131 +138,290 @@ class _SmtpSheetState extends State<_SmtpSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final bottom = MediaQuery.of(context).viewInsets.bottom;
-    return Padding(
-      padding: EdgeInsets.fromLTRB(18, 16, 18, 18 + bottom),
-      child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                const Icon(Icons.mail_lock_rounded, color: VaultTheme.cyberCyan),
-                const SizedBox(width: 10),
-                const Expanded(
-                  child: Text(
-                    'Send via SMTP (SSL / STARTTLS)',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+    final bottomInset = MediaQuery.of(context).viewInsets.bottom;
+    final activePort = _portCtrl.text.trim();
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(16, 10, 16, 18 + bottomInset),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Center(
+                child: Container(
+                  width: 36,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: VaultTheme.cardBorder.withOpacity(0.35),
+                    borderRadius: BorderRadius.circular(VaultTheme.radiusPill),
                   ),
-                ),
-                IconButton(
-                  onPressed: () => Navigator.of(context).pop(),
-                  icon: const Icon(Icons.close_rounded, color: VaultTheme.textMuted),
-                ),
-              ],
-            ),
-            Text(
-              'Attachment: ${widget.fileName} (sent as lossless Base64 MIME)',
-              style: const TextStyle(color: VaultTheme.textMuted, fontSize: 12),
-            ),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                Expanded(
-                  flex: 3,
-                  child: TextField(
-                    controller: _serverCtrl,
-                    decoration: const InputDecoration(labelText: 'SMTP Server'),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  flex: 1,
-                  child: TextField(
-                    controller: _portCtrl,
-                    keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(labelText: 'Port'),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 10),
-            TextField(
-              controller: _fromCtrl,
-              keyboardType: TextInputType.emailAddress,
-              decoration: const InputDecoration(labelText: 'Sender Email'),
-            ),
-            const SizedBox(height: 10),
-            TextField(
-              controller: _pwdCtrl,
-              obscureText: _obscure,
-              decoration: InputDecoration(
-                labelText: 'App Password / SMTP Password',
-                suffixIcon: IconButton(
-                  icon: Icon(
-                    _obscure ? Icons.visibility_rounded : Icons.visibility_off_rounded,
-                    color: VaultTheme.textMuted,
-                  ),
-                  onPressed: () => setState(() => _obscure = !_obscure),
                 ),
               ),
-            ),
-            const SizedBox(height: 10),
-            TextField(
-              controller: _toCtrl,
-              keyboardType: TextInputType.emailAddress,
-              decoration: const InputDecoration(labelText: 'Recipient Email'),
-            ),
-            const SizedBox(height: 10),
-            TextField(
-              controller: _subjectCtrl,
-              decoration: const InputDecoration(labelText: 'Subject'),
-            ),
-            const SizedBox(height: 8),
-            const Text(
-              'Credentials are held in memory only and never stored. Port 465 uses SSL; port 587 uses STARTTLS.',
-              style: TextStyle(color: VaultTheme.textMuted, fontSize: 11),
-            ),
-            if (_status != null) ...[
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Container(
+                    width: 34,
+                    height: 34,
+                    decoration: BoxDecoration(
+                      color: VaultTheme.cyberCyan.withOpacity(0.14),
+                      borderRadius: BorderRadius.circular(9),
+                      border: Border.all(color: VaultTheme.activeCyanBorder),
+                    ),
+                    child: const Icon(
+                      Icons.mail_lock_rounded,
+                      color: VaultTheme.cyberCyan,
+                      size: 18,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  const Expanded(
+                    child: Text(
+                      'Send via SMTP',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                        color: VaultTheme.textMain,
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: 'Close',
+                    onPressed: () => Navigator.of(context).pop(),
+                    icon: const Icon(Icons.close_rounded, color: VaultTheme.textMuted),
+                  ),
+                ],
+              ),
               const SizedBox(height: 10),
               Container(
-                padding: const EdgeInsets.all(10),
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                 decoration: BoxDecoration(
-                  color: (_isError ? VaultTheme.dangerRed : VaultTheme.matrixGreen)
-                      .withOpacity(0.14),
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(
-                    color: _isError ? VaultTheme.dangerRed : VaultTheme.matrixGreen,
+                  color: VaultTheme.cardBg,
+                  borderRadius: BorderRadius.circular(VaultTheme.radiusInset),
+                  border: Border.all(color: VaultTheme.cardBorder),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.attachment_rounded,
+                      size: 17,
+                      color: VaultTheme.cyberCyan,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        widget.fileName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: VaultTheme.mono(
+                          size: 11.5,
+                          color: VaultTheme.textMain,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    const VaultMetaPill(
+                      label: 'Base64 MIME',
+                      color: VaultTheme.emeraldText,
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: _TransportChip(
+                      label: 'SSL · 465',
+                      selected: activePort == '465',
+                      onTap: () => _selectPort('465'),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: _TransportChip(
+                      label: 'STARTTLS · 587',
+                      selected: activePort == '587',
+                      onTap: () => _selectPort('587'),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    flex: 3,
+                    child: TextField(
+                      controller: _serverCtrl,
+                      decoration: const InputDecoration(labelText: 'SMTP Server'),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    flex: 1,
+                    child: TextField(
+                      controller: _portCtrl,
+                      keyboardType: TextInputType.number,
+                      onChanged: (_) => setState(() {}),
+                      decoration: const InputDecoration(
+                        labelText: 'Port',
+                        contentPadding: EdgeInsets.symmetric(horizontal: 10, vertical: 14),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: _fromCtrl,
+                keyboardType: TextInputType.emailAddress,
+                decoration: const InputDecoration(labelText: 'Sender Email'),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: _pwdCtrl,
+                obscureText: _obscure,
+                decoration: InputDecoration(
+                  labelText: 'App Password / SMTP Password',
+                  suffixIcon: IconButton(
+                    tooltip: _obscure ? 'Show password' : 'Hide password',
+                    icon: Icon(
+                      _obscure ? Icons.visibility_rounded : Icons.visibility_off_rounded,
+                      color: VaultTheme.textMuted,
+                    ),
+                    onPressed: () => setState(() => _obscure = !_obscure),
                   ),
                 ),
-                child: Text(
-                  _status!,
-                  style: TextStyle(
-                    fontSize: 12.5,
-                    color: _isError ? const Color(0xFFFCA5A5) : const Color(0xFF6EE7B7),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: _toCtrl,
+                keyboardType: TextInputType.emailAddress,
+                decoration: const InputDecoration(labelText: 'Recipient Email'),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: _subjectCtrl,
+                decoration: const InputDecoration(labelText: 'Subject'),
+              ),
+              const SizedBox(height: 8),
+              const Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(Icons.shield_outlined, size: 14, color: VaultTheme.textMuted),
+                  SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      'Credentials stay in memory only and are never saved. Port 465 uses SSL; port 587 uses STARTTLS.',
+                      style: TextStyle(color: VaultTheme.textMuted, fontSize: 11.5, height: 1.35),
+                    ),
+                  ),
+                ],
+              ),
+              if (_status != null) ...[
+                const SizedBox(height: 10),
+                Semantics(
+                  liveRegion: true,
+                  child: Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: _isError
+                          ? VaultTheme.dangerBg
+                          : VaultTheme.matrixGreen.withOpacity(0.12),
+                      borderRadius: BorderRadius.circular(VaultTheme.radiusControl),
+                      border: Border.all(
+                        color: _isError ? VaultTheme.dangerRed : VaultTheme.matrixGreen,
+                      ),
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(
+                          _isError ? Icons.warning_amber_rounded : Icons.check_circle_rounded,
+                          size: 18,
+                          color: _isError ? VaultTheme.dangerRed : VaultTheme.emeraldText,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            _status!,
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              height: 1.35,
+                              color: _isError
+                                  ? VaultTheme.dangerText
+                                  : VaultTheme.emeraldText,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
+              ],
+              const SizedBox(height: 14),
+              VaultPrimaryButton(
+                label: _sending ? 'Sending...' : 'Send Lossless Email',
+                icon: Icons.send_rounded,
+                background: VaultTheme.cyberCyan,
+                foreground: VaultTheme.onCyan,
+                busy: _sending,
+                onPressed: _send,
               ),
             ],
-            const SizedBox(height: 14),
-            FilledButton.icon(
-              onPressed: _sending ? null : _send,
-              style: FilledButton.styleFrom(
-                backgroundColor: VaultTheme.cyberCyan,
-                padding: const EdgeInsets.symmetric(vertical: 14),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-              ),
-              icon: _sending
-                  ? const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                    )
-                  : const Icon(Icons.send_rounded),
-              label: Text(_sending ? 'Sending...' : 'Send Lossless Email'),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _TransportChip extends StatelessWidget {
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _TransportChip({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final dur = VaultTheme.animDuration(context, 160);
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(VaultTheme.radiusInset),
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: dur,
+          constraints: const BoxConstraints(minHeight: 48),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+          decoration: BoxDecoration(
+            color: selected ? VaultTheme.surfaceElevated : VaultTheme.bgDark,
+            borderRadius: BorderRadius.circular(VaultTheme.radiusInset),
+            border: Border.all(
+              color: selected ? VaultTheme.cyberCyan : VaultTheme.cardBorder,
+              width: selected ? 1.3 : 1,
             ),
-          ],
+          ),
+          child: Center(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: VaultTheme.mono(
+                size: 11.5,
+                weight: FontWeight.w700,
+                color: selected ? VaultTheme.cyberCyan : VaultTheme.textMuted,
+              ),
+            ),
+          ),
         ),
       ),
     );

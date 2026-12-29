@@ -10,7 +10,7 @@
 It includes both a **Python desktop app** (CustomTkinter dark UI) and a **native-engine Android app** ([`android_app/`](android_app/README.md)) that share the exact same wire format and PRNG sequence, so files encoded on one platform decode on the other.
 
 ## Downloads
-- **Android APK:** [Steganomail v2.0.2 Release](https://github.com/Sjjcnr/Steganomail/releases/tag/v2.0.2) (`Steganomail-v2.0.2.apk`, ~48.2 MB, Android 6.0+ / `minSdk 23`, `targetSdk 34`)
+- **Android APK:** [Steganomail v2.1.0 Release](https://github.com/Sjjcnr/Steganomail/releases/tag/v2.1.0) (`Steganomail-v2.1.0.apk`, ~48.6 MB, Android 6.0+ / `minSdk 23`, `targetSdk 34`)
 - Note: The Android release APK is signed with the default debug signing key, so Android will prompt to allow installs from unknown sources.
 
 ## How It Works
@@ -62,6 +62,7 @@ See [`android_app/README.md`](android_app/README.md) for full Android details an
 
 - **Stack:** Flutter UI + native Kotlin engine using BouncyCastle (`bcprov-jdk18on` / `bcpkix-jdk18on`), PNGJ (non-premultiplied RGBA PNG decoding/encoding), a raw RIFF/WAVE PCM chunk codec, and a CPython 3.11-compatible MT19937 `random.sample()` port (`PythonRandom.kt`).
 - **Features:** Symmetric Vault, Asymmetric Vault, RSA-2048 Key Manager, Lossless Guide, SAF file pick/save, lossless `FileProvider` share sheet, and built-in SMTP SSL/STARTTLS sender (credentials kept in memory only).
+- **UI (v2.1.0):** Redesigned 4-tier OLED Cyber-Vault dark interface (`#070B14` canvas, hairline borders, high-contrast WCAG-verified button foregrounds, offline-safe system sans + tabular monospace typography, >=48dp touch targets, and reusable vault cards without a bottom status strip).
 - **Interoperability:** `CrossVerifyTest.kt` verifies bidirectional PNG (including translucent RGBA), RGB PNG, PCM WAV, plain/encrypted PKCS#8 PEM, and PRNG vector parity against `stego_helper.py`.
 
 ## Lossless Transfer Warning

@@ -1,7 +1,7 @@
 name: steganomail
 description: "Steganomail — SecOps Hybrid Cryptography & LSB Steganography Vault for Android."
 publish_to: 'none'
-version: 2.0.2+3
+version: 2.1.0+4
 
 environment:
   sdk: '>=3.4.3 <4.0.0'

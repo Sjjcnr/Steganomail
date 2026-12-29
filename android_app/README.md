@@ -3,14 +3,14 @@
 Android companion to the Python desktop **Steganomail** suite, built with **Flutter** for the dark Cyber-Vault UI and a **Kotlin** cryptographic and media engine that matches `stego_helper.py` byte-for-byte.
 
 ## Download
-- Latest APK: [Steganomail v2.0.2 Release](https://github.com/Sjjcnr/Steganomail/releases/tag/v2.0.2) (`Steganomail-v2.0.2.apk`, ~48.2 MB multi-ABI build)
+- Latest APK: [Steganomail v2.1.0 Release](https://github.com/Sjjcnr/Steganomail/releases/tag/v2.1.0) (`Steganomail-v2.1.0.apk`, ~48.6 MB multi-ABI build)
 - Requirements: Android 6.0+ (`minSdk 23`, `targetSdk 34`, `compileSdk 34`)
 - Note: Signed with the default debug signing key, so Android will prompt to allow installation from unknown sources. The larger APK size is due to unminified multi-ABI packaging including BouncyCastle.
 
 ## Architecture
 | Layer | Implementation | Purpose |
 |---|---|---|
-| **UI** | Flutter (`lib/main.dart`, `lib/theme.dart`, `lib/widgets/smtp_dialog.dart`) | 4-tab dark UI: Symmetric, Asymmetric, RSA Keys, Guide |
+| **UI** | Flutter (`lib/main.dart`, `lib/theme.dart`, `lib/widgets/vault_components.dart`, `lib/widgets/smtp_dialog.dart`) | 4-tab OLED Cyber-Vault dark UI: Symmetric, Asymmetric, RSA Keys, Guide |
 | **Bridge** | `MainActivity.kt` + `lib/stego_bridge.dart` | Method channel on a background executor, SAF file pick/save, `FileProvider` sharing |
 | **Crypto** | `CryptoEngine.kt` (BouncyCastle `1.78.1`, explicit provider) | PBKDF2-HMAC-SHA256 (100k), AES-256-GCM, RSA-2048 OAEP (SHA-256 / MGF1-SHA-256), PKCS#8 plain & encrypted PEM |
 | **PRNG** | `PythonRandom.kt` | Exact CPython 3.11 MT19937 `init_by_array` + `random.sample()` (pool and HashSet branches) |
@@ -23,6 +23,10 @@ Android companion to the Python desktop **Steganomail** suite, built with **Flut
 - **Asymmetric Vault:** Hybrid RSA-2048 OAEP + AES-256-GCM hide/extract with PEM slot validation (`PRIVATE_KEY_IN_PUBLIC_SLOT`, `PUBLIC_KEY_IN_PRIVATE_SLOT`, passphrase checks).
 - **RSA Key Manager:** Generate 2048-bit keypairs (plain or passphrase-encrypted PKCS#8), then save, share, or copy `_public.pem` and `_private.pem`.
 - **Lossless Guide & Delivery:** In-app transfer tips, Android Storage Access Framework (SAF) save/pick, lossless `ACTION_SEND` sharing, and SMTP sending.
+
+### v2.1.0 Design Notes
+- **OLED Cyber-Vault Palette & Typography:** 4-tier dark surface elevation (`#070B14`, `#0C1220`, `#111827`, `#162033`) with subtle hairline borders, WCAG-verified button foregrounds (`#04131A` on cyan/amber, `#03150E` on emerald, `#FFFFFF` on violet), and offline-safe system sans + tabular monospace fonts.
+- **Refined Controls & Layout:** Reusable components in `lib/widgets/vault_components.dart`, full-width secret/passphrase fields with `Gen Strong`/`Copy` action rows and visibility tooltips, animated capacity meter with icon+text overflow alerts, structured PEM preview & `LOCKED` key cards, `SSL · 465` / `STARTTLS · 587` SMTP chips with inline validation, `try/catch` + SnackBar error feedback on all save/share handlers, >=48dp touch targets, and reduced-motion support (keeping the bottom status strip removed).
 
 ## Build & Verify
 ```bash
