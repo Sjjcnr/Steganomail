@@ -3,7 +3,7 @@
 Android companion to the Python desktop **Steganomail** suite, built with **Flutter** for the dark Cyber-Vault UI and a **Kotlin** cryptographic and media engine that matches `stego_helper.py` byte-for-byte.
 
 ## Download
-- Latest APK: [Steganomail v2.0.0 Release](https://github.com/Sjjcnr/Steganomail/releases/tag/v2.0.0) (`Steganomail-v2.0.0.apk`, ~48.2 MB multi-ABI build)
+- Latest APK: [Steganomail v2.0.1 Release](https://github.com/Sjjcnr/Steganomail/releases/tag/v2.0.1) (`Steganomail-v2.0.1.apk`, ~48.2 MB multi-ABI build)
 - Requirements: Android 6.0+ (`minSdk 23`, `targetSdk 34`, `compileSdk 34`)
 - Note: Signed with the default debug signing key, so Android will prompt to allow installation from unknown sources. The larger APK size is due to unminified multi-ABI packaging including BouncyCastle.
 

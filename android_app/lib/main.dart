@@ -43,8 +43,10 @@ class VaultHomeShell extends StatefulWidget {
 }
 
 class _VaultHomeShellState extends State<VaultHomeShell> {
+  static const String _readyLine =
+      '[SYSTEM READY] Cryptographic core online. Select an operation.';
   int _index = 0;
-  String _statusLine = '[SYSTEM READY] Cryptographic core online. Select an operation.';
+  String _statusLine = _readyLine;
 
   void _setStatus(String msg) {
     if (mounted) setState(() => _statusLine = msg);
@@ -89,7 +91,7 @@ class _VaultHomeShellState extends State<VaultHomeShell> {
                     ),
                   ),
                   Text(
-                    'SecOps Cryptovault v2.0',
+                    'SecOps Cryptovault v2.0.1',
                     style: TextStyle(
                       fontSize: 10.5,
                       color: VaultTheme.textMuted,
@@ -174,7 +176,10 @@ class _VaultHomeShellState extends State<VaultHomeShell> {
         child: NavigationBar(
           height: 64,
           selectedIndex: _index,
-          onDestinationSelected: (i) => setState(() => _index = i),
+          onDestinationSelected: (i) => setState(() {
+            _index = i;
+            _statusLine = _readyLine;
+          }),
           destinations: const [
             NavigationDestination(icon: Icon(Icons.lock_rounded), label: 'Symmetric'),
             NavigationDestination(icon: Icon(Icons.vpn_key_rounded), label: 'Asymmetric'),
@@ -185,6 +190,17 @@ class _VaultHomeShellState extends State<VaultHomeShell> {
       ),
     );
   }
+}
+
+void _scrollToBottom(ScrollController ctrl) {
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (!ctrl.hasClients) return;
+    ctrl.animateTo(
+      ctrl.position.maxScrollExtent,
+      duration: const Duration(milliseconds: 260),
+      curve: Curves.easeOut,
+    );
+  });
 }
 
 class _TelemetryBadge extends StatelessWidget {
@@ -410,7 +426,8 @@ class _CarrierCard extends StatelessWidget {
                         width: 64,
                         height: 64,
                         fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) => const _AudioThumb(icon: Icons.broken_image_rounded),
+                        errorBuilder: (_, __, ___) =>
+                            const _AudioThumb(icon: Icons.broken_image_rounded),
                       ),
                     )
                   else
@@ -547,6 +564,7 @@ class _ResultCard extends StatelessWidget {
   final VoidCallback? onSave;
   final VoidCallback? onShare;
   final VoidCallback? onEmail;
+  final VoidCallback? onVerify;
   final VoidCallback? onCopy;
 
   const _ResultCard({
@@ -556,6 +574,7 @@ class _ResultCard extends StatelessWidget {
     this.onSave,
     this.onShare,
     this.onEmail,
+    this.onVerify,
     this.onCopy,
   });
 
@@ -594,6 +613,11 @@ class _ResultCard extends StatelessWidget {
                 '${r.outputName} · ${r.payloadBytes} encrypted bytes embedded losslessly',
                 style: const TextStyle(fontSize: 12, color: VaultTheme.textMain),
               ),
+              const SizedBox(height: 4),
+              const Text(
+                'Tap Save As to keep this _stego file, or Verify Output to test decoding it right now.',
+                style: TextStyle(fontSize: 11.5, color: VaultTheme.textMuted),
+              ),
               const SizedBox(height: 12),
               Wrap(
                 spacing: 8,
@@ -610,6 +634,15 @@ class _ResultCard extends StatelessWidget {
                     style: FilledButton.styleFrom(backgroundColor: VaultTheme.cyberCyan),
                     icon: const Icon(Icons.share_rounded, size: 17),
                     label: const Text('Share File'),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: onVerify,
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: VaultTheme.purpleAccent,
+                      side: const BorderSide(color: VaultTheme.purpleAccent),
+                    ),
+                    icon: const Icon(Icons.lock_open_rounded, size: 17),
+                    label: const Text('Verify Output'),
                   ),
                   OutlinedButton.icon(
                     onPressed: onEmail,
@@ -726,6 +759,7 @@ class SymmetricVaultView extends StatefulWidget {
 }
 
 class _SymmetricVaultViewState extends State<SymmetricVaultView> {
+  final _scrollCtrl = ScrollController();
   String _mediaType = 'image';
   bool _isEncode = true;
   PickedMedia? _media;
@@ -739,6 +773,7 @@ class _SymmetricVaultViewState extends State<SymmetricVaultView> {
 
   @override
   void dispose() {
+    _scrollCtrl.dispose();
     _msgCtrl.dispose();
     _pwdCtrl.dispose();
     super.dispose();
@@ -763,6 +798,7 @@ class _SymmetricVaultViewState extends State<SymmetricVaultView> {
       }
     } catch (e) {
       setState(() => _error = StegoBridge.formatFriendlyError(e));
+      _scrollToBottom(_scrollCtrl);
     }
   }
 
@@ -775,17 +811,60 @@ class _SymmetricVaultViewState extends State<SymmetricVaultView> {
     widget.onStatus('[KEYGEN] Generated 24-char CSPRNG passphrase.');
   }
 
+  Future<void> _copyPwd() async {
+    if (_pwdCtrl.text.isEmpty) return;
+    await Clipboard.setData(ClipboardData(text: _pwdCtrl.text));
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Password copied to clipboard.')),
+      );
+    }
+  }
+
+  void _verifyEncodedOutput() {
+    final r = _encodeResult;
+    final prev = _media;
+    if (r == null || prev == null) return;
+    setState(() {
+      _isEncode = false;
+      _media = PickedMedia(
+        path: r.outputPath,
+        name: r.outputName,
+        sizeBytes: r.outputSizeBytes,
+        mediaType: prev.mediaType,
+        width: prev.width,
+        height: prev.height,
+        channels: prev.channels,
+        sampleRate: prev.sampleRate,
+        bitsPerSample: prev.bitsPerSample,
+        durationSeconds: prev.durationSeconds,
+        totalSlots: prev.totalSlots,
+        capacitySymBytes: prev.capacitySymBytes,
+        capacityAsymBytes: prev.capacityAsymBytes,
+      );
+      _encodeResult = null;
+      _decodeResult = null;
+      _error = null;
+    });
+    widget.onStatus('[READY] Loaded ${r.outputName} — tap Extract & Verify Tag.');
+  }
+
   Future<void> _run() async {
     if (_media == null) {
-      setState(() => _error = 'Select a lossless ${_mediaType == 'image' ? 'PNG' : 'WAV'} file first.');
+      setState(
+        () => _error = 'Select a lossless ${_mediaType == 'image' ? 'PNG' : 'WAV'} file first.',
+      );
+      _scrollToBottom(_scrollCtrl);
       return;
     }
     if (_pwdCtrl.text.isEmpty) {
       setState(() => _error = 'Enter a password for AES-256-GCM encryption/decryption.');
+      _scrollToBottom(_scrollCtrl);
       return;
     }
     if (_isEncode && _msgCtrl.text.isEmpty) {
       setState(() => _error = 'Enter a secret message to encrypt and hide.');
+      _scrollToBottom(_scrollCtrl);
       return;
     }
     setState(() {
@@ -825,6 +904,7 @@ class _SymmetricVaultViewState extends State<SymmetricVaultView> {
         });
         widget.onStatus('[VERIFIED] AES-GCM auth tag valid! Extracted in ${d.elapsedMs}ms.');
       }
+      _scrollToBottom(_scrollCtrl);
     } catch (e) {
       if (!mounted) return;
       final friendly = StegoBridge.formatFriendlyError(e);
@@ -833,6 +913,7 @@ class _SymmetricVaultViewState extends State<SymmetricVaultView> {
         _busy = false;
       });
       widget.onStatus('[ERROR] $friendly');
+      _scrollToBottom(_scrollCtrl);
     }
   }
 
@@ -841,6 +922,7 @@ class _SymmetricVaultViewState extends State<SymmetricVaultView> {
   @override
   Widget build(BuildContext context) {
     return ListView(
+      controller: _scrollCtrl,
       padding: const EdgeInsets.all(14),
       children: [
         _MediaAndModeBar(
@@ -855,14 +937,20 @@ class _SymmetricVaultViewState extends State<SymmetricVaultView> {
                 _encodeResult = null;
                 _decodeResult = null;
               });
+              widget.onStatus('[MODE] Switched to ${m == 'image' ? 'PNG Image' : 'WAV Audio'}.');
             }
           },
-          onModeChanged: (enc) => setState(() {
-            _isEncode = enc;
-            _error = null;
-            _encodeResult = null;
-            _decodeResult = null;
-          }),
+          onModeChanged: (enc) {
+            setState(() {
+              _isEncode = enc;
+              _error = null;
+              _encodeResult = null;
+              _decodeResult = null;
+            });
+            widget.onStatus(enc
+                ? '[MODE] Encode & Hide selected.'
+                : '[MODE] Extract & Verify selected — choose your _stego file.');
+          },
         ),
         const SizedBox(height: 12),
         _CarrierCard(
@@ -925,12 +1013,28 @@ class _SymmetricVaultViewState extends State<SymmetricVaultView> {
                         obscureText: _obscure,
                         decoration: InputDecoration(
                           hintText: 'Enter vault password',
-                          suffixIcon: IconButton(
-                            icon: Icon(
-                              _obscure ? Icons.visibility_rounded : Icons.visibility_off_rounded,
-                              color: VaultTheme.textMuted,
-                            ),
-                            onPressed: () => setState(() => _obscure = !_obscure),
+                          suffixIcon: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              IconButton(
+                                tooltip: 'Copy password',
+                                icon: const Icon(
+                                  Icons.copy_rounded,
+                                  size: 18,
+                                  color: VaultTheme.cyberCyan,
+                                ),
+                                onPressed: _copyPwd,
+                              ),
+                              IconButton(
+                                icon: Icon(
+                                  _obscure
+                                      ? Icons.visibility_rounded
+                                      : Icons.visibility_off_rounded,
+                                  color: VaultTheme.textMuted,
+                                ),
+                                onPressed: () => setState(() => _obscure = !_obscure),
+                              ),
+                            ],
                           ),
                         ),
                       ),
@@ -987,6 +1091,7 @@ class _SymmetricVaultViewState extends State<SymmetricVaultView> {
             encodeResult: _encodeResult,
             decodeResult: _decodeResult,
             mediaType: _mediaType,
+            onVerify: _encodeResult == null ? null : _verifyEncodedOutput,
             onSave: _encodeResult == null
                 ? null
                 : () async {
@@ -998,7 +1103,11 @@ class _SymmetricVaultViewState extends State<SymmetricVaultView> {
                       );
                       if (saved && context.mounted) {
                         ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text('Saved lossless stego file.')),
+                          SnackBar(
+                            content: Text(
+                              'Saved ${_encodeResult!.outputName} — select this file when decoding.',
+                            ),
+                          ),
                         );
                       }
                     } catch (e) {
@@ -1053,6 +1162,7 @@ class AsymmetricVaultView extends StatefulWidget {
 }
 
 class _AsymmetricVaultViewState extends State<AsymmetricVaultView> {
+  final _scrollCtrl = ScrollController();
   String _mediaType = 'image';
   bool _isEncode = true;
   PickedMedia? _media;
@@ -1067,6 +1177,7 @@ class _AsymmetricVaultViewState extends State<AsymmetricVaultView> {
 
   @override
   void dispose() {
+    _scrollCtrl.dispose();
     _msgCtrl.dispose();
     _passCtrl.dispose();
     super.dispose();
@@ -1091,6 +1202,7 @@ class _AsymmetricVaultViewState extends State<AsymmetricVaultView> {
       }
     } catch (e) {
       setState(() => _error = StegoBridge.formatFriendlyError(e));
+      _scrollToBottom(_scrollCtrl);
     }
   }
 
@@ -1108,22 +1220,57 @@ class _AsymmetricVaultViewState extends State<AsymmetricVaultView> {
       }
     } catch (e) {
       setState(() => _error = StegoBridge.formatFriendlyError(e));
+      _scrollToBottom(_scrollCtrl);
     }
+  }
+
+  void _verifyEncodedOutput() {
+    final r = _encodeResult;
+    final prev = _media;
+    if (r == null || prev == null) return;
+    setState(() {
+      _isEncode = false;
+      _keyFile = null;
+      _media = PickedMedia(
+        path: r.outputPath,
+        name: r.outputName,
+        sizeBytes: r.outputSizeBytes,
+        mediaType: prev.mediaType,
+        width: prev.width,
+        height: prev.height,
+        channels: prev.channels,
+        sampleRate: prev.sampleRate,
+        bitsPerSample: prev.bitsPerSample,
+        durationSeconds: prev.durationSeconds,
+        totalSlots: prev.totalSlots,
+        capacitySymBytes: prev.capacitySymBytes,
+        capacityAsymBytes: prev.capacityAsymBytes,
+      );
+      _encodeResult = null;
+      _decodeResult = null;
+      _error = null;
+    });
+    widget.onStatus('[READY] Loaded ${r.outputName} — load your private key to decrypt.');
   }
 
   Future<void> _run() async {
     if (_media == null) {
-      setState(() => _error = 'Select a lossless ${_mediaType == 'image' ? 'PNG' : 'WAV'} file first.');
+      setState(
+        () => _error = 'Select a lossless ${_mediaType == 'image' ? 'PNG' : 'WAV'} file first.',
+      );
+      _scrollToBottom(_scrollCtrl);
       return;
     }
     if (_keyFile == null) {
       setState(() => _error = _isEncode
           ? 'Load the recipient\'s RSA Public Key (.pem).'
           : 'Load your RSA Private Key (.pem).');
+      _scrollToBottom(_scrollCtrl);
       return;
     }
     if (_isEncode && _msgCtrl.text.isEmpty) {
       setState(() => _error = 'Enter a secret message to encrypt.');
+      _scrollToBottom(_scrollCtrl);
       return;
     }
     setState(() {
@@ -1164,6 +1311,7 @@ class _AsymmetricVaultViewState extends State<AsymmetricVaultView> {
         });
         widget.onStatus('[VERIFIED] RSA + AES-GCM verified in ${d.elapsedMs}ms.');
       }
+      _scrollToBottom(_scrollCtrl);
     } catch (e) {
       if (!mounted) return;
       final friendly = StegoBridge.formatFriendlyError(e);
@@ -1172,6 +1320,7 @@ class _AsymmetricVaultViewState extends State<AsymmetricVaultView> {
         _busy = false;
       });
       widget.onStatus('[ERROR] $friendly');
+      _scrollToBottom(_scrollCtrl);
     }
   }
 
@@ -1180,6 +1329,7 @@ class _AsymmetricVaultViewState extends State<AsymmetricVaultView> {
   @override
   Widget build(BuildContext context) {
     return ListView(
+      controller: _scrollCtrl,
       padding: const EdgeInsets.all(14),
       children: [
         _MediaAndModeBar(
@@ -1194,15 +1344,21 @@ class _AsymmetricVaultViewState extends State<AsymmetricVaultView> {
                 _encodeResult = null;
                 _decodeResult = null;
               });
+              widget.onStatus('[MODE] Switched to ${m == 'image' ? 'PNG Image' : 'WAV Audio'}.');
             }
           },
-          onModeChanged: (enc) => setState(() {
-            _isEncode = enc;
-            _keyFile = null;
-            _error = null;
-            _encodeResult = null;
-            _decodeResult = null;
-          }),
+          onModeChanged: (enc) {
+            setState(() {
+              _isEncode = enc;
+              _keyFile = null;
+              _error = null;
+              _encodeResult = null;
+              _decodeResult = null;
+            });
+            widget.onStatus(enc
+                ? '[MODE] Hybrid Encode selected.'
+                : '[MODE] Hybrid Extract selected — choose your _stego file.');
+          },
         ),
         const SizedBox(height: 12),
         _CarrierCard(
@@ -1344,13 +1500,25 @@ class _AsymmetricVaultViewState extends State<AsymmetricVaultView> {
             encodeResult: _encodeResult,
             decodeResult: _decodeResult,
             mediaType: _mediaType,
+            onVerify: _encodeResult == null ? null : _verifyEncodedOutput,
             onSave: _encodeResult == null
                 ? null
-                : () => StegoBridge.saveFile(
+                : () async {
+                    final saved = await StegoBridge.saveFile(
                       sourcePath: _encodeResult!.outputPath,
                       suggestedName: _encodeResult!.outputName,
                       mimeType: _mime,
-                    ),
+                    );
+                    if (saved && context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(
+                            'Saved ${_encodeResult!.outputName} — select this file when decoding.',
+                          ),
+                        ),
+                      );
+                    }
+                  },
             onShare: _encodeResult == null
                 ? null
                 : () => StegoBridge.shareFile(
@@ -1446,6 +1614,16 @@ class _KeyManagerViewState extends State<KeyManagerView> {
     });
   }
 
+  Future<void> _copyPassphrase() async {
+    if (_passCtrl.text.isEmpty) return;
+    await Clipboard.setData(ClipboardData(text: _passCtrl.text));
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Key passphrase copied to clipboard.')),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return ListView(
@@ -1483,12 +1661,28 @@ class _KeyManagerViewState extends State<KeyManagerView> {
                         obscureText: _obscure,
                         decoration: InputDecoration(
                           labelText: 'Private Key Passphrase (optional)',
-                          suffixIcon: IconButton(
-                            icon: Icon(
-                              _obscure ? Icons.visibility_rounded : Icons.visibility_off_rounded,
-                              color: VaultTheme.textMuted,
-                            ),
-                            onPressed: () => setState(() => _obscure = !_obscure),
+                          suffixIcon: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              IconButton(
+                                tooltip: 'Copy passphrase',
+                                icon: const Icon(
+                                  Icons.copy_rounded,
+                                  size: 18,
+                                  color: VaultTheme.cyberCyan,
+                                ),
+                                onPressed: _copyPassphrase,
+                              ),
+                              IconButton(
+                                icon: Icon(
+                                  _obscure
+                                      ? Icons.visibility_rounded
+                                      : Icons.visibility_off_rounded,
+                                  color: VaultTheme.textMuted,
+                                ),
+                                onPressed: () => setState(() => _obscure = !_obscure),
+                              ),
+                            ],
                           ),
                         ),
                       ),
@@ -1655,7 +1849,7 @@ class LosslessGuideView extends StatelessWidget {
           color: VaultTheme.matrixGreen,
           title: 'Cross-Platform Desktop Compatibility',
           body:
-              'Steganomail for Android matches the Python desktop suite bit-for-bit: '
+              'Steganomail for Android matches the Python desktop suite byte-for-byte: '
               'PBKDF2-HMAC-SHA256 (100k rounds), AES-256-GCM AEAD, RSA-2048 OAEP (SHA-256 / MGF1-SHA-256), '
               'and CPython MT19937 PRNG scattering. Files encoded on Windows/macOS/Linux decode seamlessly here, and vice versa.',
         ),

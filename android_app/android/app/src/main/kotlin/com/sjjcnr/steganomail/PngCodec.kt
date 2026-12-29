@@ -1,7 +1,6 @@
 package com.sjjcnr.steganomail
 
 import ar.com.hjg.pngj.ImageInfo
-import ar.com.hjg.pngj.ImageLineHelper
 import ar.com.hjg.pngj.ImageLineInt
 import ar.com.hjg.pngj.PngReader
 import ar.com.hjg.pngj.PngWriter
@@ -62,13 +61,20 @@ object PngCodec {
                     when {
                         info.indexed -> {
                             val p = plte ?: error("Indexed PNG missing PLTE chunk")
-                            val paletteRgba = ImageLineHelper.palette2rgba(line, p, trns, null)
-                            var s = 0
+                            val palAlpha = trns?.palletteAlpha
+                            val rgbBuf = IntArray(3)
                             for (x in 0 until w) {
-                                out[dst++] = paletteRgba[s++].toByte()
-                                out[dst++] = paletteRgba[s++].toByte()
-                                out[dst++] = paletteRgba[s++].toByte()
-                                out[dst++] = paletteRgba[s++].toByte()
+                                val idx = scanline[x]
+                                p.getEntryRgb(idx, rgbBuf)
+                                val a = if (palAlpha != null && idx < palAlpha.size) {
+                                    palAlpha[idx] and 0xff
+                                } else {
+                                    255
+                                }
+                                out[dst++] = rgbBuf[0].toByte()
+                                out[dst++] = rgbBuf[1].toByte()
+                                out[dst++] = rgbBuf[2].toByte()
+                                out[dst++] = a.toByte()
                             }
                         }
                         info.greyscale && info.alpha -> {

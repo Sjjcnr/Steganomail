@@ -318,7 +318,7 @@ class StegoBridge {
           final avail = RegExp(r'available_bytes=(\d+)').firstMatch(msg)?.group(1) ?? '?';
           return 'Carrier too small: needs $needed bytes, cover holds $avail bytes. Use a larger PNG/WAV or shorten your message.';
         case 'INVALID_TAG':
-          return 'Integrity check failed (InvalidTag)! Wrong password OR the file was modified / lossily compressed in transit.';
+          return 'Integrity check failed (InvalidTag)! Verify that you selected the encoded _stego file (not the original cover), entered the exact password, and did not compress the file in transit.';
         case 'INVALID_STEGO_STRUCTURE':
           return 'No valid Steganomail payload header found in this carrier (wrong mode, unembedded file, or corrupted bits).';
         case 'STEGO_MEDIA_TOO_SMALL':

@@ -169,4 +169,50 @@ class CrossVerifyTest {
             File(dir, "py_plain_public.pem").readBytes()
         )
     }
+
+    @Test
+    fun indexedPngAndStereo1MbWavRegression() {
+        val dirPath = System.getenv("STEGO_REGRESS_DIR") ?: return
+        val dir = File(dirPath)
+        val pwd = "w6W7kZ#8qqGeXUmd*p-VSUSB"
+
+        // 1. 348x348 indexed PNG without tRNS (exact 348*3=1044 regression!)
+        val idxNoTrnsOut = File(dir, "kt_idx_no_trns.png")
+        StegoEngine.symEncodeImage(File(dir, "indexed_348_no_trns.png"), idxNoTrnsOut, "hello", pwd)
+        assertEquals("hello", StegoEngine.symDecodeImage(idxNoTrnsOut, pwd))
+
+        // 2. 348x348 indexed PNG with tRNS alpha
+        val idxTrnsOut = File(dir, "kt_idx_trns.png")
+        StegoEngine.symEncodeImage(File(dir, "indexed_348_trns.png"), idxTrnsOut, "hello", pwd)
+        assertEquals("hello", StegoEngine.symDecodeImage(idxTrnsOut, pwd))
+
+        // 3. Asymmetric roundtrip on 348x348 indexed PNG with encrypted PKCS#8 keypair
+        val keyPass = "kBrSjnKE&7oraUt*3rZMV+9F"
+        val pair = CryptoEngine.generateRsaKeyPairPem(keyPass)
+        val asymIdxOut = File(dir, "kt_asym_idx.png")
+        StegoEngine.asymEncodeImage(
+            File(dir, "indexed_348_no_trns.png"),
+            asymIdxOut,
+            "mahir",
+            pair.publicPem.toByteArray(Charsets.UTF_8)
+        )
+        assertEquals(
+            "mahir",
+            StegoEngine.asymDecodeImage(asymIdxOut, pair.privatePem.toByteArray(Charsets.UTF_8), keyPass)
+        )
+
+        // 4. Grayscale L & LA PNGs
+        val grayLOut = File(dir, "kt_gray_l.png")
+        StegoEngine.symEncodeImage(File(dir, "gray_l.png"), grayLOut, "hello gray L", pwd)
+        assertEquals("hello gray L", StegoEngine.symDecodeImage(grayLOut, pwd))
+
+        val grayLAOut = File(dir, "kt_gray_la.png")
+        StegoEngine.symEncodeImage(File(dir, "gray_la.png"), grayLAOut, "hello gray LA", pwd)
+        assertEquals("hello gray LA", StegoEngine.symDecodeImage(grayLAOut, pwd))
+
+        // 5. 1MB 2ch 44100 Hz 16-bit PCM WAV with LIST/INFO chunk
+        val wavOut = File(dir, "kt_1mb.wav")
+        StegoEngine.symEncodeAudio(File(dir, "stereo_1mb_list.wav"), wavOut, "hello", pwd)
+        assertEquals("hello", StegoEngine.symDecodeAudio(wavOut, pwd))
+    }
 }
