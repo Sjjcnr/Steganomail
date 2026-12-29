@@ -43,22 +43,15 @@ class VaultHomeShell extends StatefulWidget {
 }
 
 class _VaultHomeShellState extends State<VaultHomeShell> {
-  static const String _readyLine =
-      '[SYSTEM READY] Cryptographic core online. Select an operation.';
   int _index = 0;
-  String _statusLine = _readyLine;
-
-  void _setStatus(String msg) {
-    if (mounted) setState(() => _statusLine = msg);
-  }
 
   @override
   Widget build(BuildContext context) {
-    final pages = [
-      SymmetricVaultView(onStatus: _setStatus),
-      AsymmetricVaultView(onStatus: _setStatus),
-      KeyManagerView(onStatus: _setStatus),
-      const LosslessGuideView(),
+    const pages = [
+      SymmetricVaultView(),
+      AsymmetricVaultView(),
+      KeyManagerView(),
+      LosslessGuideView(),
     ];
 
     return Scaffold(
@@ -91,7 +84,7 @@ class _VaultHomeShellState extends State<VaultHomeShell> {
                     ),
                   ),
                   Text(
-                    'SecOps Cryptovault v2.0.1',
+                    'SecOps Cryptovault v2.0.2',
                     style: TextStyle(
                       fontSize: 10.5,
                       color: VaultTheme.textMuted,
@@ -125,31 +118,7 @@ class _VaultHomeShellState extends State<VaultHomeShell> {
           ),
         ),
       ),
-      body: Column(
-        children: [
-          Expanded(
-            child: IndexedStack(index: _index, children: pages),
-          ),
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-            decoration: const BoxDecoration(
-              color: VaultTheme.sidebarBg,
-              border: Border(top: BorderSide(color: VaultTheme.cardBorder)),
-            ),
-            child: Text(
-              _statusLine,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                fontFamily: 'monospace',
-                fontSize: 11,
-                color: VaultTheme.textMuted,
-              ),
-            ),
-          ),
-        ],
-      ),
+      body: IndexedStack(index: _index, children: pages),
       bottomNavigationBar: NavigationBarTheme(
         data: NavigationBarThemeData(
           backgroundColor: VaultTheme.sidebarBg,
@@ -176,10 +145,7 @@ class _VaultHomeShellState extends State<VaultHomeShell> {
         child: NavigationBar(
           height: 64,
           selectedIndex: _index,
-          onDestinationSelected: (i) => setState(() {
-            _index = i;
-            _statusLine = _readyLine;
-          }),
+          onDestinationSelected: (i) => setState(() => _index = i),
           destinations: const [
             NavigationDestination(icon: Icon(Icons.lock_rounded), label: 'Symmetric'),
             NavigationDestination(icon: Icon(Icons.vpn_key_rounded), label: 'Asymmetric'),
@@ -751,8 +717,7 @@ class _ErrorBanner extends StatelessWidget {
 // =============================================================================
 
 class SymmetricVaultView extends StatefulWidget {
-  final ValueChanged<String> onStatus;
-  const SymmetricVaultView({super.key, required this.onStatus});
+  const SymmetricVaultView({super.key});
 
   @override
   State<SymmetricVaultView> createState() => _SymmetricVaultViewState();
@@ -794,7 +759,6 @@ class _SymmetricVaultViewState extends State<SymmetricVaultView> {
           _encodeResult = null;
           _decodeResult = null;
         });
-        widget.onStatus('[CARRIER LOADED] ${picked.name} (${picked.metaSummary})');
       }
     } catch (e) {
       setState(() => _error = StegoBridge.formatFriendlyError(e));
@@ -808,7 +772,6 @@ class _SymmetricVaultViewState extends State<SymmetricVaultView> {
       _pwdCtrl.text = p;
       _obscure = false;
     });
-    widget.onStatus('[KEYGEN] Generated 24-char CSPRNG passphrase.');
   }
 
   Future<void> _copyPwd() async {
@@ -846,7 +809,6 @@ class _SymmetricVaultViewState extends State<SymmetricVaultView> {
       _decodeResult = null;
       _error = null;
     });
-    widget.onStatus('[READY] Loaded ${r.outputName} — tap Extract & Verify Tag.');
   }
 
   Future<void> _run() async {
@@ -873,9 +835,6 @@ class _SymmetricVaultViewState extends State<SymmetricVaultView> {
       _encodeResult = null;
       _decodeResult = null;
     });
-    widget.onStatus(_isEncode
-        ? '[WORKING] Deriving PBKDF2 key, encrypting AES-256-GCM & scattering LSBs...'
-        : '[WORKING] Extracting PRNG-scattered LSBs & verifying AES-GCM tag...');
     try {
       if (_isEncode) {
         final r = await StegoBridge.symEncode(
@@ -890,7 +849,6 @@ class _SymmetricVaultViewState extends State<SymmetricVaultView> {
           _encodeResult = r;
           _busy = false;
         });
-        widget.onStatus('[OK] Embedded ${r.payloadBytes}B into ${r.outputName} in ${r.elapsedMs}ms.');
       } else {
         final d = await StegoBridge.symDecode(
           inputPath: _media!.path,
@@ -902,7 +860,6 @@ class _SymmetricVaultViewState extends State<SymmetricVaultView> {
           _decodeResult = d;
           _busy = false;
         });
-        widget.onStatus('[VERIFIED] AES-GCM auth tag valid! Extracted in ${d.elapsedMs}ms.');
       }
       _scrollToBottom(_scrollCtrl);
     } catch (e) {
@@ -912,7 +869,6 @@ class _SymmetricVaultViewState extends State<SymmetricVaultView> {
         _error = friendly;
         _busy = false;
       });
-      widget.onStatus('[ERROR] $friendly');
       _scrollToBottom(_scrollCtrl);
     }
   }
@@ -937,7 +893,6 @@ class _SymmetricVaultViewState extends State<SymmetricVaultView> {
                 _encodeResult = null;
                 _decodeResult = null;
               });
-              widget.onStatus('[MODE] Switched to ${m == 'image' ? 'PNG Image' : 'WAV Audio'}.');
             }
           },
           onModeChanged: (enc) {
@@ -947,9 +902,6 @@ class _SymmetricVaultViewState extends State<SymmetricVaultView> {
               _encodeResult = null;
               _decodeResult = null;
             });
-            widget.onStatus(enc
-                ? '[MODE] Encode & Hide selected.'
-                : '[MODE] Extract & Verify selected — choose your _stego file.');
           },
         ),
         const SizedBox(height: 12),
@@ -1154,8 +1106,7 @@ class _SymmetricVaultViewState extends State<SymmetricVaultView> {
 // =============================================================================
 
 class AsymmetricVaultView extends StatefulWidget {
-  final ValueChanged<String> onStatus;
-  const AsymmetricVaultView({super.key, required this.onStatus});
+  const AsymmetricVaultView({super.key});
 
   @override
   State<AsymmetricVaultView> createState() => _AsymmetricVaultViewState();
@@ -1198,7 +1149,6 @@ class _AsymmetricVaultViewState extends State<AsymmetricVaultView> {
           _encodeResult = null;
           _decodeResult = null;
         });
-        widget.onStatus('[CARRIER LOADED] ${picked.name}');
       }
     } catch (e) {
       setState(() => _error = StegoBridge.formatFriendlyError(e));
@@ -1214,9 +1164,6 @@ class _AsymmetricVaultViewState extends State<AsymmetricVaultView> {
           _keyFile = k;
           _error = null;
         });
-        widget.onStatus(
-          '[KEY LOADED] ${k.name}${k.encrypted ? ' (passphrase protected)' : ''}',
-        );
       }
     } catch (e) {
       setState(() => _error = StegoBridge.formatFriendlyError(e));
@@ -1250,7 +1197,6 @@ class _AsymmetricVaultViewState extends State<AsymmetricVaultView> {
       _decodeResult = null;
       _error = null;
     });
-    widget.onStatus('[READY] Loaded ${r.outputName} — load your private key to decrypt.');
   }
 
   Future<void> _run() async {
@@ -1279,9 +1225,6 @@ class _AsymmetricVaultViewState extends State<AsymmetricVaultView> {
       _encodeResult = null;
       _decodeResult = null;
     });
-    widget.onStatus(_isEncode
-        ? '[WORKING] Hybrid RSA-2048 + AES-256-GCM encrypting & embedding...'
-        : '[WORKING] Unlocking RSA session key & verifying AES-GCM tag...');
     try {
       if (_isEncode) {
         final r = await StegoBridge.asymEncode(
@@ -1296,7 +1239,6 @@ class _AsymmetricVaultViewState extends State<AsymmetricVaultView> {
           _encodeResult = r;
           _busy = false;
         });
-        widget.onStatus('[OK] Hybrid payload (${r.payloadBytes}B) embedded in ${r.elapsedMs}ms.');
       } else {
         final d = await StegoBridge.asymDecode(
           inputPath: _media!.path,
@@ -1309,7 +1251,6 @@ class _AsymmetricVaultViewState extends State<AsymmetricVaultView> {
           _decodeResult = d;
           _busy = false;
         });
-        widget.onStatus('[VERIFIED] RSA + AES-GCM verified in ${d.elapsedMs}ms.');
       }
       _scrollToBottom(_scrollCtrl);
     } catch (e) {
@@ -1319,7 +1260,6 @@ class _AsymmetricVaultViewState extends State<AsymmetricVaultView> {
         _error = friendly;
         _busy = false;
       });
-      widget.onStatus('[ERROR] $friendly');
       _scrollToBottom(_scrollCtrl);
     }
   }
@@ -1344,7 +1284,6 @@ class _AsymmetricVaultViewState extends State<AsymmetricVaultView> {
                 _encodeResult = null;
                 _decodeResult = null;
               });
-              widget.onStatus('[MODE] Switched to ${m == 'image' ? 'PNG Image' : 'WAV Audio'}.');
             }
           },
           onModeChanged: (enc) {
@@ -1355,9 +1294,6 @@ class _AsymmetricVaultViewState extends State<AsymmetricVaultView> {
               _encodeResult = null;
               _decodeResult = null;
             });
-            widget.onStatus(enc
-                ? '[MODE] Hybrid Encode selected.'
-                : '[MODE] Hybrid Extract selected — choose your _stego file.');
           },
         ),
         const SizedBox(height: 12),
@@ -1555,8 +1491,7 @@ class _AsymmetricVaultViewState extends State<AsymmetricVaultView> {
 // =============================================================================
 
 class KeyManagerView extends StatefulWidget {
-  final ValueChanged<String> onStatus;
-  const KeyManagerView({super.key, required this.onStatus});
+  const KeyManagerView({super.key});
 
   @override
   State<KeyManagerView> createState() => _KeyManagerViewState();
@@ -1583,7 +1518,6 @@ class _KeyManagerViewState extends State<KeyManagerView> {
       _error = null;
       _pair = null;
     });
-    widget.onStatus('[KEYGEN] Generating RSA-2048 keypair...');
     try {
       final pair = await StegoBridge.generateKeyPair(
         prefix: _prefixCtrl.text.trim(),
@@ -1594,9 +1528,6 @@ class _KeyManagerViewState extends State<KeyManagerView> {
         _pair = pair;
         _busy = false;
       });
-      widget.onStatus(
-        '[KEYGEN OK] Created ${pair.publicName} & ${pair.privateName}${pair.encrypted ? ' (AES-256-CBC encrypted).' : '.'}',
-      );
     } catch (e) {
       if (!mounted) return;
       setState(() {
