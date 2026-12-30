@@ -109,7 +109,7 @@ class _VaultHomeShellState extends State<VaultHomeShell> {
                   ),
                   SizedBox(height: 1),
                   Text(
-                    'SecOps Cryptovault · v2.2.0',
+                    'SecOps Cryptovault · v2.2.1',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
@@ -1485,7 +1485,7 @@ class LosslessGuideView extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      '100% Offline · Byte-for-Byte Python Desktop Parity',
+                      '100% Offline · Zero Network Permission',
                       style: TextStyle(
                         fontSize: 13.5,
                         fontWeight: FontWeight.w700,
@@ -1495,7 +1495,7 @@ class LosslessGuideView extends StatelessWidget {
                     ),
                     SizedBox(height: 3),
                     Text(
-                      'Zero network permission — offline encryption, scattering, and key generation.',
+                      'All encryption, scattering, and key generation stay on your device.',
                       style: TextStyle(fontSize: 12, color: VaultTheme.textMuted),
                     ),
                   ],
@@ -1508,12 +1508,13 @@ class LosslessGuideView extends StatelessWidget {
         const _GuideCard(
           icon: Icons.verified_user_rounded,
           color: VaultTheme.emeraldText,
-          title: 'Cross-Platform Desktop Compatibility',
+          title: 'Desktop App Compatibility',
           body:
-              'Steganomail for Android matches the Python desktop suite byte-for-byte: '
-              'PBKDF2-HMAC-SHA256 (100k rounds), AES-256-GCM AEAD, RSA-2048 OAEP '
-              '(SHA-256 / MGF1-SHA-256), and CPython MT19937 PRNG scattering. Files encoded '
-              'on Windows/macOS/Linux decode seamlessly here, and vice versa.',
+              'Uses the same payload format as the Steganomail desktop app: '
+              'PBKDF2-HMAC-SHA256 (100k rounds), AES-256-GCM, RSA-2048 OAEP '
+              '(SHA-256 / MGF1-SHA-256), and CPython 3.11-compatible MT19937 PRNG scattering. '
+              'Files created on desktop decode on Android and vice versa '
+              '(8-bit PNG, uncompressed PCM WAV, 2048-bit RSA keys).',
         ),
         const SizedBox(height: 10),
         const Card(
@@ -1558,14 +1559,14 @@ class LosslessGuideView extends StatelessWidget {
                   label: 'SAFE',
                   color: VaultTheme.emeraldText,
                   icon: Icons.check_circle_outline_rounded,
-                  text: 'Email attachments (Gmail, Outlook, ProtonMail)',
+                  text: 'Email attachments (Gmail, Outlook, ProtonMail — attach as file, do not paste inline)',
                 ),
                 SizedBox(height: 8),
                 _ChannelRow(
                   label: 'SAFE',
                   color: VaultTheme.emeraldText,
                   icon: Icons.check_circle_outline_rounded,
-                  text: 'Google Drive, Dropbox, Telegram ("Send as File"), WhatsApp ("Send as Document"), USB / Quick Share',
+                  text: 'Google Drive (not Google Photos), Dropbox, Telegram ("Send as File"), WhatsApp ("Send as Document"), USB / Quick Share',
                 ),
                 SizedBox(height: 8),
                 _ChannelRow(
@@ -1592,21 +1593,22 @@ class LosslessGuideView extends StatelessWidget {
         const _GuideCard(
           icon: Icons.shield_rounded,
           color: VaultTheme.cyberCyan,
-          title: 'Active Tampering Detection',
+          title: 'Tamper Detection on Decode',
           body:
-              'Every payload carries a 128-bit AES-GCM authentication tag. Flipping even one '
-              'hidden pixel or audio sample bit triggers an immediate InvalidTag security '
-              'alert rather than outputting corrupted plaintext.',
+              'Every encrypted payload includes a 128-bit AES-GCM authentication tag. '
+              'Altering any embedded header or payload bit fails verification '
+              '(INVALID_STEGO_STRUCTURE, RSA_DECRYPT_FAILED, or InvalidTag) instead of '
+              'outputting corrupted text. Unused carrier pixels or samples are not covered by the tag.',
         ),
         const SizedBox(height: 10),
         const _GuideCard(
           icon: Icons.memory_rounded,
           color: VaultTheme.violetText,
-          title: 'Zero Alpha Premultiplication',
+          title: 'Non-Premultiplied PNG Handling',
           body:
-              'Steganomail decodes and writes PNG pixels via lossless non-premultiplied RGBA '
-              'directly (via PNGJ), avoiding Android BitmapFactory alpha-premultiplication '
-              'bugs that silently alter transparent pixel LSBs.',
+              'Reads and writes 8-bit RGBA pixels directly via PNGJ instead of Android '
+              'BitmapFactory, avoiding default alpha premultiplication that would otherwise '
+              'alter transparent pixel LSBs.',
         ),
       ],
     );

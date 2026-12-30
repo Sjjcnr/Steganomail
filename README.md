@@ -10,7 +10,7 @@
 It includes both a **Python desktop app** (CustomTkinter dark UI) and a **native-engine Android app** ([`android_app/`](android_app/README.md)) that share the exact same wire format and PRNG sequence, so files encoded on one platform decode on the other.
 
 ## Downloads
-- **Android APK:** [Steganomail v2.2.0 Release](https://github.com/Sjjcnr/Steganomail/releases/tag/v2.2.0) (`Steganomail-v2.2.0.apk`, Android 6.0+ / `minSdk 23`, `targetSdk 34`)
+- **Android APK:** [Steganomail v2.2.1 Release](https://github.com/Sjjcnr/Steganomail/releases/tag/v2.2.1) (`Steganomail-v2.2.1.apk`, Android 6.0+ / `minSdk 23`, `targetSdk 34`)
 - Note: The Android release APK is signed with the default debug signing key, so Android will prompt to allow installs from unknown sources.
 
 ## How It Works
@@ -27,7 +27,7 @@ It includes both a **Python desktop app** (CustomTkinter dark UI) and a **native
 > **Security & Format Limitations:** Scattering the payload avoids purely sequential payload embedding, though the length header (and RSA key block in asymmetric mode) remain sequential, and LSB steganography in general does not guarantee invisibility against targeted statistical steganalysis. Always use strong passwords and passphrases.
 
 ### Tamper Detection
-Because payloads use **AES-GCM** authenticated encryption, using the wrong password or altering even a single embedded bit (for example via re-encoding or compression) fails tag verification (`InvalidTag`) instead of returning corrupted text.
+Because payloads use **AES-GCM** authenticated encryption, using the wrong password or altering any embedded header or payload bit (for example via re-encoding or compression) fails verification (`INVALID_STEGO_STRUCTURE`, `RSA_DECRYPT_FAILED`, or `InvalidTag`) instead of returning corrupted text. Unused carrier pixels or samples outside the embedded slots are not covered by the tag.
 
 ## Desktop App (Python)
 
@@ -67,7 +67,7 @@ See [`android_app/README.md`](android_app/README.md) for full Android details an
 
 ## Lossless Transfer Warning
 To preserve hidden LSBs, share stego files **without compression**:
-- **Safe:** Email attachments (Gmail, Outlook, ProtonMail), Google Drive, Dropbox, Telegram (*Send as File*), WhatsApp (*Send as Document*), USB / Quick Share.
+- **Safe:** Email attachments (Gmail, Outlook, ProtonMail — attach as file, do not paste inline), Google Drive (not Google Photos), Dropbox, Telegram (*Send as File*), WhatsApp (*Send as Document*), USB / Quick Share.
 - **Avoid:** Normal WhatsApp / Instagram / Messenger photo or audio sends, screenshots, JPEG/WebP conversion, or MP3/M4A audio re-encoding.
 - **Note on `.pem` keys:** RSA key files are plain base64 ASCII text, so image/audio compression does not alter them. Attach them as `.pem` files rather than pasting raw text into chat apps that re-wrap lines. Share only `*_public.pem` openly (verify authenticity out-of-band), and never send `*_private.pem` through messaging apps or untrusted channels.
 

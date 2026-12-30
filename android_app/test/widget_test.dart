@@ -32,7 +32,7 @@ void main() {
 
   for (final size in const [Size(412, 915), Size(360, 800)]) {
     testWidgets(
-      'Renders all 4 v2.2.0 tabs cleanly at ${size.width.toInt()}x${size.height.toInt()}',
+      'Renders all 4 v2.2.1 tabs cleanly at ${size.width.toInt()}x${size.height.toInt()}',
       (tester) async {
         tester.view.physicalSize = size;
         tester.view.devicePixelRatio = 1.0;
@@ -43,7 +43,7 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.text('STEGANOMAIL'), findsOneWidget);
-        expect(find.text('SecOps Cryptovault · v2.2.0'), findsOneWidget);
+        expect(find.text('SecOps Cryptovault · v2.2.1'), findsOneWidget);
         expect(find.text('AES-256-GCM'), findsOneWidget);
         expect(find.text('RSA-2048 OAEP'), findsOneWidget);
         expect(find.text('MT19937 PRNG'), findsOneWidget);
@@ -124,7 +124,9 @@ void main() {
         // Guide view
         await tester.tap(find.text('Guide'));
         await tester.pumpAndSettle();
-        expect(find.text('Cross-Platform Desktop Compatibility'), findsOneWidget);
+        expect(find.text('100% Offline · Zero Network Permission'), findsOneWidget);
+        expect(find.text('Desktop App Compatibility'), findsOneWidget);
+        expect(find.textContaining('byte-for-byte', findRichText: true), findsNothing);
         await _scrollTo(
           tester,
           find.text('AVOID'),
@@ -140,10 +142,16 @@ void main() {
         expect(find.text('Sharing RSA Keys (.pem Files)'), findsOneWidget);
         await _scrollTo(
           tester,
-          find.text('Zero Alpha Premultiplication'),
+          find.text('Tamper Detection on Decode'),
           inView: LosslessGuideView,
         );
-        expect(find.text('Zero Alpha Premultiplication'), findsOneWidget);
+        expect(find.text('Tamper Detection on Decode'), findsOneWidget);
+        await _scrollTo(
+          tester,
+          find.text('Non-Premultiplied PNG Handling'),
+          inView: LosslessGuideView,
+        );
+        expect(find.text('Non-Premultiplied PNG Handling'), findsOneWidget);
 
         expect(tester.takeException(), isNull);
       },
