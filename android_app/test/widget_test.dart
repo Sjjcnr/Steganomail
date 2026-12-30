@@ -2,8 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:steganomail/main.dart';
-import 'package:steganomail/theme.dart';
-import 'package:steganomail/widgets/smtp_dialog.dart';
 import 'package:steganomail/widgets/vault_components.dart';
 
 Future<void> _scrollTo(
@@ -34,7 +32,7 @@ void main() {
 
   for (final size in const [Size(412, 915), Size(360, 800)]) {
     testWidgets(
-      'Renders all 4 v2.1.0 tabs cleanly at ${size.width.toInt()}x${size.height.toInt()}',
+      'Renders all 4 v2.2.0 tabs cleanly at ${size.width.toInt()}x${size.height.toInt()}',
       (tester) async {
         tester.view.physicalSize = size;
         tester.view.devicePixelRatio = 1.0;
@@ -45,7 +43,7 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.text('STEGANOMAIL'), findsOneWidget);
-        expect(find.text('SecOps Cryptovault · v2.1.1'), findsOneWidget);
+        expect(find.text('SecOps Cryptovault · v2.2.0'), findsOneWidget);
         expect(find.text('AES-256-GCM'), findsOneWidget);
         expect(find.text('RSA-2048 OAEP'), findsOneWidget);
         expect(find.text('MT19937 PRNG'), findsOneWidget);
@@ -136,60 +134,16 @@ void main() {
         expect(find.text('AVOID'), findsOneWidget);
         await _scrollTo(
           tester,
+          find.text('Sharing RSA Keys (.pem Files)'),
+          inView: LosslessGuideView,
+        );
+        expect(find.text('Sharing RSA Keys (.pem Files)'), findsOneWidget);
+        await _scrollTo(
+          tester,
           find.text('Zero Alpha Premultiplication'),
           inView: LosslessGuideView,
         );
         expect(find.text('Zero Alpha Premultiplication'), findsOneWidget);
-
-        expect(tester.takeException(), isNull);
-      },
-    );
-
-    testWidgets(
-      'SMTP bottom sheet validates and switches ports at ${size.width.toInt()}x${size.height.toInt()}',
-      (tester) async {
-        tester.view.physicalSize = size;
-        tester.view.devicePixelRatio = 1.0;
-        addTearDown(tester.view.resetPhysicalSize);
-        addTearDown(tester.view.resetDevicePixelRatio);
-
-        await tester.pumpWidget(
-          MaterialApp(
-            theme: VaultTheme.darkTheme(),
-            home: Scaffold(
-              body: Builder(
-                builder: (ctx) => Center(
-                  child: ElevatedButton(
-                    onPressed: () => showSmtpSendDialog(
-                      ctx,
-                      filePath: '/tmp/secret_stego.png',
-                      fileName: 'secret_stego.png',
-                      mimeType: 'image/png',
-                    ),
-                    child: const Text('Open SMTP'),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        );
-
-        await tester.tap(find.text('Open SMTP'));
-        await tester.pumpAndSettle();
-
-        expect(find.text('Send via SMTP'), findsOneWidget);
-        expect(find.text('secret_stego.png'), findsOneWidget);
-        expect(find.text('Base64 MIME'), findsOneWidget);
-
-        await tester.tap(find.text('STARTTLS · 587'));
-        await tester.pumpAndSettle();
-        expect(find.text('587'), findsOneWidget);
-
-        final sendBtn = find.text('Send Lossless Email');
-        await tester.ensureVisible(sendBtn);
-        await tester.tap(sendBtn);
-        await tester.pumpAndSettle();
-        expect(find.textContaining('Fill in SMTP server'), findsOneWidget);
 
         expect(tester.takeException(), isNull);
       },
@@ -203,9 +157,14 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
+    final shareCalls = <Map<dynamic, dynamic>>[];
+
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(engineChannel, (call) async {
       switch (call.method) {
+        case 'shareFile':
+          shareCalls.add(call.arguments as Map<dynamic, dynamic>);
+          return true;
         case 'pickFile':
           final args = call.arguments as Map<dynamic, dynamic>;
           final role = args['role'] as String;
@@ -318,14 +277,34 @@ void main() {
     expect(find.text('Save As'), findsOneWidget);
     expect(find.text('Share File'), findsOneWidget);
     expect(find.text('Verify Output'), findsOneWidget);
-    expect(find.text('Send SMTP'), findsOneWidget);
+    expect(find.text('Send SMTP'), findsNothing);
 
-    await _scrollTo(
-      tester,
-      find.text('Verify Output'),
-      inView: SymmetricVaultView,
-    );
-    await tester.tap(find.text('Verify Output'));
+    // Pre-share lossless disclaimer dialog appears before invoking native share sheet
+    final shareBtn = find.text('Share File');
+    await tester.ensureVisible(shareBtn);
+    await tester.pumpAndSettle();
+    await tester.tap(shareBtn);
+    await tester.pumpAndSettle();
+    expect(find.text('Share Losslessly?'), findsOneWidget);
+    expect(find.text('SAFE'), findsOneWidget);
+    expect(find.text('AVOID'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(shareCalls, isEmpty);
+
+    await tester.ensureVisible(shareBtn);
+    await tester.pumpAndSettle();
+    await tester.tap(shareBtn);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Continue to Share'));
+    await tester.pumpAndSettle();
+    expect(shareCalls.length, 1);
+    expect(shareCalls.first['path'], '/tmp/cover_stego.wav');
+
+    final verifyBtn = find.text('Verify Output');
+    await tester.ensureVisible(verifyBtn);
+    await tester.pumpAndSettle();
+    await tester.tap(verifyBtn);
     await tester.pumpAndSettle();
 
     await _scrollTo(
@@ -402,6 +381,17 @@ void main() {
       find.descendant(of: find.byType(KeyPemOutputCard), matching: find.text('Copy')),
       findsNothing,
     );
+    // PEM key share opens native share sheet directly without stego-media warning dialog
+    final pemShareBtn = find
+        .descendant(of: find.byType(KeyPemOutputCard), matching: find.text('Share'))
+        .first;
+    await tester.ensureVisible(pemShareBtn);
+    await tester.pumpAndSettle();
+    await tester.tap(pemShareBtn);
+    await tester.pumpAndSettle();
+    expect(find.text('Share Losslessly?'), findsNothing);
+    expect(shareCalls.length, 2);
+    expect(shareCalls.last['mimeType'], 'application/x-pem-file');
     expect(tester.takeException(), isNull, reason: 'after keygen');
   });
 }

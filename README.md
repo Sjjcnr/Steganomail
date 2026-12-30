@@ -10,7 +10,7 @@
 It includes both a **Python desktop app** (CustomTkinter dark UI) and a **native-engine Android app** ([`android_app/`](android_app/README.md)) that share the exact same wire format and PRNG sequence, so files encoded on one platform decode on the other.
 
 ## Downloads
-- **Android APK:** [Steganomail v2.1.1 Release](https://github.com/Sjjcnr/Steganomail/releases/tag/v2.1.1) (`Steganomail-v2.1.1.apk`, ~48.6 MB, Android 6.0+ / `minSdk 23`, `targetSdk 34`)
+- **Android APK:** [Steganomail v2.2.0 Release](https://github.com/Sjjcnr/Steganomail/releases/tag/v2.2.0) (`Steganomail-v2.2.0.apk`, Android 6.0+ / `minSdk 23`, `targetSdk 34`)
 - Note: The Android release APK is signed with the default debug signing key, so Android will prompt to allow installs from unknown sources.
 
 ## How It Works
@@ -61,14 +61,15 @@ The `tests/` directory contains **33 pytest test cases** covering key validation
 See [`android_app/README.md`](android_app/README.md) for full Android details and build steps.
 
 - **Stack:** Flutter UI + native Kotlin engine using BouncyCastle (`bcprov-jdk18on` / `bcpkix-jdk18on`), PNGJ (non-premultiplied RGBA PNG decoding/encoding), a raw RIFF/WAVE PCM chunk codec, and a CPython 3.11-compatible MT19937 `random.sample()` port (`PythonRandom.kt`).
-- **Features:** Symmetric Vault, Asymmetric Vault, RSA-2048 Key Manager, Lossless Guide, SAF file pick/save, lossless `FileProvider` share sheet, and built-in SMTP SSL/STARTTLS sender (credentials kept in memory only).
-- **UI (v2.1.0):** Redesigned 4-tier OLED Cyber-Vault dark interface (`#070B14` canvas, hairline borders, high-contrast WCAG-verified button foregrounds, offline-safe system sans + tabular monospace typography, >=48dp touch targets, and reusable vault cards without a bottom status strip).
+- **Features:** Symmetric Vault, Asymmetric Vault, RSA-2048 Key Manager, Lossless Guide, SAF file pick/save, and lossless `FileProvider` share sheet with a pre-share lossless channel warning dialog. Zero `INTERNET` permission in the Android release manifest (100% offline/air-gapped).
+- **UI (v2.2.0):** Updated envelope-and-key app logo, removed built-in Android SMTP sending in favor of system share with lossless guidance, deduplicated trailing `_stego` suffixes on re-encoded filenames, and added `.pem` key sharing guidance. Built on the 4-tier OLED Cyber-Vault dark interface (`#070B14` canvas, hairline borders, WCAG-verified button foregrounds, offline-safe system sans + tabular monospace typography, >=48dp touch targets).
 - **Interoperability:** `CrossVerifyTest.kt` verifies bidirectional PNG (including translucent RGBA), RGB PNG, PCM WAV, plain/encrypted PKCS#8 PEM, and PRNG vector parity against `stego_helper.py`.
 
 ## Lossless Transfer Warning
 To preserve hidden LSBs, share stego files **without compression**:
-- **Safe:** Email attachments (built-in SMTP, Gmail, Outlook, ProtonMail), Google Drive, Dropbox, Telegram (*Send as File*), USB/local transfer.
-- **Avoid:** Sending as a normal WhatsApp/Instagram photo, screenshots, JPEG/WebP conversion, or MP3/M4A audio re-encoding.
+- **Safe:** Email attachments (Gmail, Outlook, ProtonMail), Google Drive, Dropbox, Telegram (*Send as File*), WhatsApp (*Send as Document*), USB / Quick Share.
+- **Avoid:** Normal WhatsApp / Instagram / Messenger photo or audio sends, screenshots, JPEG/WebP conversion, or MP3/M4A audio re-encoding.
+- **Note on `.pem` keys:** RSA key files are plain base64 ASCII text, so image/audio compression does not alter them. Attach them as `.pem` files rather than pasting raw text into chat apps that re-wrap lines. Share only `*_public.pem` openly (verify authenticity out-of-band), and never send `*_private.pem` through messaging apps or untrusted channels.
 
 ## License
 Distributed under the MIT License. See [`LICENSE`](LICENSE).

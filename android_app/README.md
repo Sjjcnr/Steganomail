@@ -3,30 +3,36 @@
 Android companion to the Python desktop **Steganomail** suite, built with **Flutter** for the dark Cyber-Vault UI and a **Kotlin** cryptographic and media engine that matches `stego_helper.py` byte-for-byte.
 
 ## Download
-- Latest APK: [Steganomail v2.1.1 Release](https://github.com/Sjjcnr/Steganomail/releases/tag/v2.1.1) (`Steganomail-v2.1.1.apk`, ~48.6 MB multi-ABI build)
+- Latest APK: [Steganomail v2.2.0 Release](https://github.com/Sjjcnr/Steganomail/releases/tag/v2.2.0) (`Steganomail-v2.2.0.apk`, multi-ABI build)
 - Requirements: Android 6.0+ (`minSdk 23`, `targetSdk 34`, `compileSdk 34`)
 - Note: Signed with the default debug signing key, so Android will prompt to allow installation from unknown sources. The larger APK size is due to unminified multi-ABI packaging including BouncyCastle.
 
 ## Architecture
 | Layer | Implementation | Purpose |
 |---|---|---|
-| **UI** | Flutter (`lib/main.dart`, `lib/theme.dart`, `lib/widgets/vault_components.dart`, `lib/widgets/smtp_dialog.dart`) | 4-tab OLED Cyber-Vault dark UI: Symmetric, Asymmetric, RSA Keys, Guide |
-| **Bridge** | `MainActivity.kt` + `lib/stego_bridge.dart` | Method channel on a background executor, SAF file pick/save, `FileProvider` sharing |
+| **UI** | Flutter (`lib/main.dart`, `lib/theme.dart`, `lib/widgets/vault_components.dart`) | 4-tab OLED Cyber-Vault dark UI: Symmetric, Asymmetric, RSA Keys, Guide |
+| **Bridge** | `MainActivity.kt` + `lib/stego_bridge.dart` | Method channel on a background executor, SAF file pick/save, `FileProvider` sharing (zero `INTERNET` permission) |
 | **Crypto** | `CryptoEngine.kt` (BouncyCastle `1.78.1`, explicit provider) | PBKDF2-HMAC-SHA256 (100k), AES-256-GCM, RSA-2048 OAEP (SHA-256 / MGF1-SHA-256), PKCS#8 plain & encrypted PEM |
 | **PRNG** | `PythonRandom.kt` | Exact CPython 3.11 MT19937 `init_by_array` + `random.sample()` (pool and HashSet branches) |
 | **PNG Codec** | `PngCodec.kt` (`ar.com.hjg:pngj:2.1.0`) | Lossless non-premultiplied 8-bit RGBA read/write (avoids `BitmapFactory` alpha premultiplication altering LSBs) |
 | **WAV Codec** | `WavCodec.kt` | Parses RIFF/WAVE chunks and modifies only PCM `data` chunk bytes |
-| **SMTP** | `SmtpSender.kt` | Optional SMTP over SSL (465) or STARTTLS (587) with Base64 MIME attachment; credentials are never persisted |
 
 ## Features
 - **Symmetric Vault:** AES-256-GCM hide/extract for PNG and PCM WAV with live image thumbnails, real-time UTF-8 capacity meter, CSPRNG password generator, and `InvalidTag` tamper detection.
 - **Asymmetric Vault:** Hybrid RSA-2048 OAEP + AES-256-GCM hide/extract with PEM slot validation (`PRIVATE_KEY_IN_PUBLIC_SLOT`, `PUBLIC_KEY_IN_PRIVATE_SLOT`, passphrase checks).
 - **RSA Key Manager:** Generate 2048-bit keypairs (plain or passphrase-encrypted PKCS#8), then save or share `_public.pem` and `_private.pem`.
-- **Lossless Guide & Delivery:** In-app transfer tips, Android Storage Access Framework (SAF) save/pick, lossless `ACTION_SEND` sharing, and SMTP sending.
+- **100% Offline & Lossless Sharing:** Release manifest requests no `INTERNET` permission. Tapping `Share File` on encoded PNG/WAV carriers opens a pre-share lossless channel warning before launching Android's `ACTION_SEND` chooser.
+
+### v2.2.0 Changes
+- Updated launcher and in-app app icon to the blue envelope-and-key emblem.
+- Removed the `Send SMTP` button, dialog, `SmtpSender.kt`, and `android.permission.INTERNET` from the release manifest so the Android app is fully offline.
+- Added an inline lossless transfer reminder on the result card and a `Share Losslessly?` confirmation dialog before sharing stego PNG/WAV files (`.pem` keys remain plain text and open the share sheet directly).
+- Added a `.pem` key sharing guide card in the Guide tab.
+- Deduplicated trailing `_stego` suffixes when generating output filenames (prevents `_stego_stego` when re-encoding).
 
 ### v2.1.0 Design Notes
 - **OLED Cyber-Vault Palette & Typography:** 4-tier dark surface elevation (`#070B14`, `#0C1220`, `#111827`, `#162033`) with subtle hairline borders, WCAG-verified button foregrounds (`#04131A` on cyan/amber, `#03150E` on emerald, `#FFFFFF` on violet), and offline-safe system sans + tabular monospace fonts.
-- **Refined Controls & Layout:** Reusable components in `lib/widgets/vault_components.dart`, full-width secret/passphrase fields with `Gen Strong`/`Copy` action rows and visibility tooltips, animated capacity meter with icon+text overflow alerts, structured PEM preview & `LOCKED` key cards, `SSL · 465` / `STARTTLS · 587` SMTP chips with inline validation, `try/catch` + SnackBar error feedback on all save/share handlers, >=48dp touch targets, and reduced-motion support (keeping the bottom status strip removed).
+- **Refined Controls & Layout:** Reusable components in `lib/widgets/vault_components.dart`, full-width secret/passphrase fields with `Gen Strong`/`Copy` action rows and visibility tooltips, animated capacity meter with icon+text overflow alerts, structured PEM preview & `LOCKED` key cards, `try/catch` + SnackBar error feedback on all save/share handlers, >=48dp touch targets, and reduced-motion support (keeping the bottom status strip removed).
 
 ## Build & Verify
 ```bash
@@ -42,4 +48,4 @@ The release APK is written to `build/app/outputs/flutter-apk/app-release.apk`.
 To also run the bidirectional Kotlin ↔ Python golden-vector test in `CrossVerifyTest.kt`, set the `STEGO_VECTORS_DIR` environment variable to a directory containing vectors generated by `stego_helper.py` before running `./gradlew :app:testDebugUnitTest`. Without `STEGO_VECTORS_DIR`, the self-contained crypto, tamper-detection, PEM-validation, and capacity tests still run.
 
 ## Transfer Note
-Use lossless transfer methods (email attachment, Google Drive, Telegram *Send as File*, USB/local storage). Messaging apps that re-compress photos or convert audio to MP3/M4A will break the AES-GCM authentication tag.
+Use lossless transfer methods (email attachment, Google Drive, Dropbox, Telegram *Send as File*, WhatsApp *Send as Document*, USB / Quick Share). Messaging apps that re-compress photos or convert audio to MP3/M4A will break the AES-GCM authentication tag. `.pem` key files are plain base64 text and are unaffected by media compression, though they should still be shared as files (never share `*_private.pem` over messaging apps).

@@ -944,13 +944,12 @@ class VaultErrorBanner extends StatelessWidget {
   }
 }
 
-/// Animated encode/decode success vault card with 2x2 balanced action grid.
+/// Animated encode/decode success vault card with lossless share guidance.
 class VaultResultCard extends StatelessWidget {
   final EncodeResult? encodeResult;
   final DecodeResult? decodeResult;
   final VoidCallback? onSave;
   final VoidCallback? onShare;
-  final VoidCallback? onEmail;
   final VoidCallback? onVerify;
   final VoidCallback? onCopy;
 
@@ -960,7 +959,6 @@ class VaultResultCard extends StatelessWidget {
     this.decodeResult,
     this.onSave,
     this.onShare,
-    this.onEmail,
     this.onVerify,
     this.onCopy,
   });
@@ -1058,46 +1056,51 @@ class VaultResultCard extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 8),
-                Row(
-                  children: [
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: onVerify,
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: VaultTheme.violetText,
-                          backgroundColor: VaultTheme.purpleAccent.withOpacity(0.10),
-                          side: BorderSide(color: VaultTheme.violetText.withOpacity(0.55)),
-                          minimumSize: const Size(48, 48),
-                          padding: const EdgeInsets.symmetric(horizontal: 10),
-                        ),
-                        icon: const Icon(Icons.lock_open_rounded, size: 17),
-                        label: const Text(
-                          'Verify Output',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
+                OutlinedButton.icon(
+                  onPressed: onVerify,
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: VaultTheme.violetText,
+                    backgroundColor: VaultTheme.purpleAccent.withOpacity(0.10),
+                    side: BorderSide(color: VaultTheme.violetText.withOpacity(0.55)),
+                    minimumSize: const Size(double.infinity, 48),
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                  ),
+                  icon: const Icon(Icons.lock_open_rounded, size: 17),
+                  label: const Text(
+                    'Verify Output',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: VaultTheme.amberWarn.withOpacity(0.08),
+                    borderRadius: BorderRadius.circular(VaultTheme.radiusInset),
+                    border: Border.all(color: VaultTheme.amberWarn.withOpacity(0.32)),
+                  ),
+                  child: const Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(
+                        Icons.warning_amber_rounded,
+                        size: 16,
+                        color: VaultTheme.amberWarn,
+                      ),
+                      SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'Share uncompressed only (Email attachment, Drive, Telegram as File, WhatsApp as Document). Normal photo/audio sends destroy hidden text.',
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            color: VaultTheme.textMuted,
+                            height: 1.38,
+                          ),
                         ),
                       ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: onEmail,
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: VaultTheme.textMain,
-                          backgroundColor: VaultTheme.surfaceElevated,
-                          side: const BorderSide(color: VaultTheme.cardBorder),
-                          minimumSize: const Size(48, 48),
-                          padding: const EdgeInsets.symmetric(horizontal: 10),
-                        ),
-                        icon: const Icon(Icons.mail_lock_rounded, size: 17),
-                        label: const Text(
-                          'Send SMTP',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ],
             ),

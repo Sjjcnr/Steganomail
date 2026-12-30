@@ -5,7 +5,6 @@ import 'package:flutter/services.dart';
 
 import 'stego_bridge.dart';
 import 'theme.dart';
-import 'widgets/smtp_dialog.dart';
 import 'widgets/vault_components.dart';
 
 void main() {
@@ -110,7 +109,7 @@ class _VaultHomeShellState extends State<VaultHomeShell> {
                   ),
                   SizedBox(height: 1),
                   Text(
-                    'SecOps Cryptovault · v2.1.1',
+                    'SecOps Cryptovault · v2.2.0',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
@@ -292,6 +291,106 @@ Future<void> _handleShareFile(
         SnackBar(content: Text(StegoBridge.formatFriendlyError(e))),
       );
     }
+  }
+}
+
+Future<void> _confirmAndShareStegoFile(
+  BuildContext context, {
+  required String path,
+  required String mimeType,
+  String subject = 'Secure Stego Attachment',
+}) async {
+  final proceed = await showDialog<bool>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      backgroundColor: VaultTheme.cardBg,
+      surfaceTintColor: Colors.transparent,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(VaultTheme.radiusCard),
+        side: BorderSide(color: VaultTheme.amberWarn.withOpacity(0.55)),
+      ),
+      titlePadding: const EdgeInsets.fromLTRB(20, 20, 20, 10),
+      contentPadding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+      actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+      title: const Row(
+        children: [
+          Icon(Icons.warning_amber_rounded, color: VaultTheme.amberWarn, size: 22),
+          SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              'Share Losslessly?',
+              style: TextStyle(
+                fontSize: 16.5,
+                fontWeight: FontWeight.w700,
+                color: VaultTheme.textMain,
+              ),
+            ),
+          ),
+        ],
+      ),
+      content: const SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              'Android cannot block lossy apps from the system share sheet. '
+              'Sending this file through a platform that compresses media will permanently destroy the hidden message.',
+              style: TextStyle(
+                fontSize: 12.5,
+                color: VaultTheme.textMuted,
+                height: 1.42,
+              ),
+            ),
+            SizedBox(height: 12),
+            _ChannelRow(
+              label: 'SAFE',
+              color: VaultTheme.emeraldText,
+              icon: Icons.check_circle_outline_rounded,
+              text:
+                  'Email attachments (Gmail, Outlook, ProtonMail), Google Drive, Dropbox, Telegram ("Send as File"), WhatsApp ("Send as Document"), USB / Quick Share.',
+            ),
+            SizedBox(height: 8),
+            _ChannelRow(
+              label: 'AVOID',
+              color: VaultTheme.dangerText,
+              icon: Icons.cancel_outlined,
+              text:
+                  'Normal WhatsApp, Instagram, or Messenger photo/audio sends, screenshots, and JPEG/WebP/MP3 converters.',
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(ctx).pop(false),
+          style: TextButton.styleFrom(
+            foregroundColor: VaultTheme.textMuted,
+            minimumSize: const Size(64, 44),
+          ),
+          child: const Text('Cancel'),
+        ),
+        FilledButton.icon(
+          onPressed: () => Navigator.of(ctx).pop(true),
+          style: FilledButton.styleFrom(
+            backgroundColor: VaultTheme.cyberCyan,
+            foregroundColor: VaultTheme.onCyan,
+            minimumSize: const Size(120, 44),
+          ),
+          icon: const Icon(Icons.share_rounded, size: 17),
+          label: const Text('Continue to Share'),
+        ),
+      ],
+    ),
+  );
+
+  if (proceed == true && context.mounted) {
+    await _handleShareFile(
+      context,
+      path: path,
+      mimeType: mimeType,
+      subject: subject,
+    );
   }
 }
 
@@ -635,17 +734,9 @@ class _SymmetricVaultViewState extends State<SymmetricVaultView> {
                             ),
                     onShare: _encodeResult == null
                         ? null
-                        : () => _handleShareFile(
+                        : () => _confirmAndShareStegoFile(
                               context,
                               path: _encodeResult!.outputPath,
-                              mimeType: _mime,
-                            ),
-                    onEmail: _encodeResult == null
-                        ? null
-                        : () => showSmtpSendDialog(
-                              context,
-                              filePath: _encodeResult!.outputPath,
-                              fileName: _encodeResult!.outputName,
                               mimeType: _mime,
                             ),
                     onCopy: _decodeResult == null
@@ -1109,17 +1200,9 @@ class _AsymmetricVaultViewState extends State<AsymmetricVaultView> {
                             ),
                     onShare: _encodeResult == null
                         ? null
-                        : () => _handleShareFile(
+                        : () => _confirmAndShareStegoFile(
                               context,
                               path: _encodeResult!.outputPath,
-                              mimeType: _mime,
-                            ),
-                    onEmail: _encodeResult == null
-                        ? null
-                        : () => showSmtpSendDialog(
-                              context,
-                              filePath: _encodeResult!.outputPath,
-                              fileName: _encodeResult!.outputName,
                               mimeType: _mime,
                             ),
                     onCopy: _decodeResult == null
@@ -1412,7 +1495,7 @@ class LosslessGuideView extends StatelessWidget {
                     ),
                     SizedBox(height: 3),
                     Text(
-                      'Local encryption, scattering, and key generation — zero cloud dependency.',
+                      'Zero network permission — offline encryption, scattering, and key generation.',
                       style: TextStyle(fontSize: 12, color: VaultTheme.textMuted),
                     ),
                   ],
@@ -1475,25 +1558,35 @@ class LosslessGuideView extends StatelessWidget {
                   label: 'SAFE',
                   color: VaultTheme.emeraldText,
                   icon: Icons.check_circle_outline_rounded,
-                  text: 'Email attachments (Gmail, Outlook, ProtonMail, or built-in SMTP)',
+                  text: 'Email attachments (Gmail, Outlook, ProtonMail)',
                 ),
                 SizedBox(height: 8),
                 _ChannelRow(
                   label: 'SAFE',
                   color: VaultTheme.emeraldText,
                   icon: Icons.check_circle_outline_rounded,
-                  text: 'Google Drive, Dropbox, Telegram ("Send as File")',
+                  text: 'Google Drive, Dropbox, Telegram ("Send as File"), WhatsApp ("Send as Document"), USB / Quick Share',
                 ),
                 SizedBox(height: 8),
                 _ChannelRow(
                   label: 'AVOID',
                   color: VaultTheme.dangerText,
                   icon: Icons.cancel_outlined,
-                  text: 'WhatsApp/Instagram normal photo send, screenshots, JPEG/MP3 converters',
+                  text: 'Normal WhatsApp/Instagram/Messenger photo or audio send, screenshots, JPEG/WebP/MP3 converters',
                 ),
               ],
             ),
           ),
+        ),
+        const SizedBox(height: 10),
+        const _GuideCard(
+          icon: Icons.key_rounded,
+          color: VaultTheme.emeraldText,
+          title: 'Sharing RSA Keys (.pem Files)',
+          body:
+              '.pem keys are plain base64 text, so image or audio compression does not affect them. '
+              'Still attach the .pem file instead of pasting text into chats that may wrap lines or trim whitespace. '
+              'Share only *_public.pem openly (verify authenticity out-of-band); never send *_private.pem over messaging apps or untrusted channels.',
         ),
         const SizedBox(height: 10),
         const _GuideCard(

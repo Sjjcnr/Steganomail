@@ -285,30 +285,6 @@ class StegoBridge {
     return GeneratedKeyPair.fromMap(res!);
   }
 
-  static Future<void> sendEmail({
-    required String senderEmail,
-    required String senderPassword,
-    required String smtpServer,
-    required int smtpPort,
-    required String receiverEmail,
-    required String subject,
-    required String bodyText,
-    required String filePath,
-    required String mimeType,
-  }) async {
-    await _ch.invokeMethod('sendEmail', {
-      'senderEmail': senderEmail,
-      'senderPassword': senderPassword,
-      'smtpServer': smtpServer,
-      'smtpPort': smtpPort,
-      'receiverEmail': receiverEmail,
-      'subject': subject,
-      'bodyText': bodyText,
-      'filePath': filePath,
-      'mimeType': mimeType,
-    });
-  }
-
   static String formatFriendlyError(Object error) {
     if (error is PlatformException) {
       final msg = error.message ?? '';
